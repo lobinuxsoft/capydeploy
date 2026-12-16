@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.2.2...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* **decky:** bump submodule to v1.3.0 ([5a68bab](https://github.com/lobinuxsoft/capydeploy/commit/5a68bab6e746c5e117e294f02e5cd8810991fd90))
+* **decky:** bump submodule to v1.3.0 ([9d73819](https://github.com/lobinuxsoft/capydeploy/commit/9d73819d94cab40a28c22e7f5e17963228d32852))
+* in-app updater for Hub, Agent and Decky plugin ([36428d2](https://github.com/lobinuxsoft/capydeploy/commit/36428d2cc47a8fa73be5113515583e8a3f1b6a25))
+* **updater:** in-app update check and one-click update for Hub and Agent ([693d27e](https://github.com/lobinuxsoft/capydeploy/commit/693d27e137f1db825f20d0c185809c37690bb891))
+* **updater:** in-app update check and one-click update for Hub and Agent ([7e4227e](https://github.com/lobinuxsoft/capydeploy/commit/7e4227e219dd8922ae0a032562e2227172136be7)), closes [#261](https://github.com/lobinuxsoft/capydeploy/issues/261)
+
 ## [1.2.2](https://github.com/lobinuxsoft/capydeploy/compare/v1.2.1...v1.2.2) (2026-09-13)
 
 
