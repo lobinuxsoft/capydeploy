@@ -2,6 +2,7 @@ mod agent_adapter;
 mod commands;
 mod config;
 mod events;
+mod ssh_devices;
 mod state;
 mod types;
 
@@ -55,6 +56,7 @@ pub fn run() {
         )),
         config: Arc::new(tokio::sync::Mutex::new(cfg)),
         deploy_cancel: Arc::new(tokio::sync::Mutex::new(None)),
+        ssh: Arc::new(tokio::sync::Mutex::new(None)),
     };
 
     let fs_transfer_state = commands::filesystem::FsTransferState::new();
@@ -82,6 +84,14 @@ pub fn run() {
             commands::connection::get_connection_status,
             commands::connection::confirm_pairing,
             commands::connection::cancel_pairing,
+            commands::ssh::get_ssh_devices,
+            commands::ssh::save_ssh_device,
+            commands::ssh::remove_ssh_device,
+            commands::ssh::connect_ssh_device,
+            commands::ssh::trust_ssh_host,
+            commands::ssh::disconnect_ssh_device,
+            commands::ssh::get_ssh_status,
+            commands::ssh::enable_ssh_cef_debug,
             // Settings
             commands::settings::get_version,
             // Self-update

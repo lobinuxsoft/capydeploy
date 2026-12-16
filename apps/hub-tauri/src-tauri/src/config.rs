@@ -170,7 +170,7 @@ impl HubConfig {
     }
 }
 
-fn set_permissions_0600(path: &std::path::Path) {
+pub(crate) fn set_permissions_0600(path: &std::path::Path) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -180,6 +180,13 @@ fn set_permissions_0600(path: &std::path::Path) {
     {
         let _ = path;
     }
+}
+
+/// Path of a Hub-private file under `capydeploy-hub/`.
+pub fn hub_file(name: &str) -> Option<PathBuf> {
+    config_base_dir()
+        .ok()
+        .map(|d| d.join("capydeploy-hub").join(name))
 }
 
 /// Returns the token store path matching the Go Hub: `capydeploy-hub/tokens.json`.

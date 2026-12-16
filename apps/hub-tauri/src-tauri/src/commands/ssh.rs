@@ -1,0 +1,156 @@
+//! SSH device Tauri commands: saved devices, host trust, connection.
+
+use serde::Serialize;
+use tauri::State;
+
+use capydeploy_hub_ssh::{SshError, SshSession};
+
+use crate::ssh_devices::{self, SshDevice};
+use crate::state::{ActiveSsh, HubState};
+
+/// Outcome of a connect attempt the UI must react to.
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum SshConnectDto {
+    Connected,
+    /// First contact: show the fingerprint and ask the user to confirm it.
+    UnknownHost { fingerprint: String },
+    /// The key changed since it was trusted: refuse and warn.
+    HostKeyChanged { fingerprint: String },
+}
+
+/// Currently selected SSH device, if any.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SshStatusDto {
+    pub id: String,
+    pub name: String,
+    pub host: String,
+}
+
+#[tauri::command]
+pub async fn get_ssh_devices() -> Result<Vec<SshDevice>, String> {
+    Ok(ssh_devices::load())
+}
+
+#[tauri::command]
+pub async fn save_ssh_device(mut device: SshDevice) -> Result<SshDevice, String> {
+    device.validate()?;
+    if device.id.is_empty() {
+        device.id = uuid::Uuid::new_v4().to_string();
+    }
+    let mut devices = ssh_devices::load();
+    match devices.iter_mut().find(|d| d.id == device.id) {
+        Some(existing) => *existing = device.clone(),
+        None => devices.push(device.clone()),
+    }
+    ssh_devices::save(&devices)?;
+    Ok(device)
+}
+
+#[tauri::command]
+pub async fn remove_ssh_device(state: State<'_, HubState>, id: String) -> Result<(), String> {
+    let mut active = state.ssh.lock().await;
+    if active.as_ref().is_some_and(|a| a.device.id == id)
+        && let Some(a) = active.take()
+    {
+        a.session.close().await;
+    }
+    drop(active);
+    let mut devices = ssh_devices::load();
+    devices.retain(|d| d.id != id);
+    ssh_devices::save(&devices)
+}
+
+#[tauri::command]
+pub async fn connect_ssh_device(
+    state: State<'_, HubState>,
+    id: String,
+    passphrase: Option<String>,
+) -> Result<SshConnectDto, String> {
+    open(&state, &id, passphrase, None).await
+}
+
+/// Records the host key the user confirmed, then connects.
+#[tauri::command]
+pub async fn trust_ssh_host(
+    state: State<'_, HubState>,
+    id: String,
+    fingerprint: String,
+    passphrase: Option<String>,
+) -> Result<SshConnectDto, String> {
+    open(&state, &id, passphrase, Some(fingerprint)).await
+}
+
+#[tauri::command]
+pub async fn disconnect_ssh_device(state: State<'_, HubState>) -> Result<(), String> {
+    if let Some(active) = state.ssh.lock().await.take() {
+        active.session.close().await;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_ssh_status(state: State<'_, HubState>) -> Result<Option<SshStatusDto>, String> {
+    Ok(state.ssh.lock().await.as_ref().map(|a| SshStatusDto {
+        id: a.device.id.clone(),
+        name: a.device.name.clone(),
+        host: a.device.host.clone(),
+    }))
+}
+
+/// Creates Steam's debug file on the device. The user restarts Steam afterwards.
+#[tauri::command]
+pub async fn enable_ssh_cef_debug(state: State<'_, HubState>) -> Result<(), String> {
+    let active = active(&state).await?;
+    capydeploy_hub_deploy::enable_cef_debug(&active.session)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// The selected SSH device, or an error when none is connected.
+pub async fn active(state: &HubState) -> Result<ActiveSsh, String> {
+    state
+        .ssh
+        .lock()
+        .await
+        .clone()
+        .ok_or_else(|| "no SSH device connected".to_string())
+}
+
+async fn open(
+    state: &HubState,
+    id: &str,
+    passphrase: Option<String>,
+    fingerprint: Option<String>,
+) -> Result<SshConnectDto, String> {
+    let device = ssh_devices::load()
+        .into_iter()
+        .find(|d| d.id == id)
+        .ok_or_else(|| format!("SSH device '{id}' not found"))?;
+    let known_hosts = ssh_devices::known_hosts_path()?;
+    let target = device.target();
+    let pass = passphrase.as_deref().filter(|p| !p.is_empty());
+
+    let result = match fingerprint {
+        Some(fp) => SshSession::trust(&target, &known_hosts, pass, &fp).await,
+        None => SshSession::connect(&target, &known_hosts, pass).await,
+    };
+    let session = match result {
+        Ok(s) => s,
+        Err(SshError::UnknownHost { fingerprint, .. }) => {
+            return Ok(SshConnectDto::UnknownHost { fingerprint });
+        }
+        Err(SshError::HostKeyChanged { fingerprint, .. }) => {
+            return Ok(SshConnectDto::HostKeyChanged { fingerprint });
+        }
+        Err(e) => return Err(e.to_string()),
+    };
+
+    // One deploy target at a time: SSH replaces any Agent connection.
+    state.connection_mgr.disconnect_agent().await;
+    if let Some(previous) = state.ssh.lock().await.replace(ActiveSsh { device, session }) {
+        previous.session.close().await;
+    }
+    Ok(SshConnectDto::Connected)
+}

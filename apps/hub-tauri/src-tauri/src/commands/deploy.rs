@@ -68,6 +68,10 @@ pub async fn upload_game(
         .ok_or_else(|| format!("game setup '{id}' not found"))?;
     drop(cfg);
 
+    if let Ok(active) = crate::commands::ssh::active(&state).await {
+        return upload_over_ssh(app, &state, active, setup).await;
+    }
+
     let connected = state
         .connection_mgr
         .get_connected()
@@ -91,39 +95,9 @@ pub async fn upload_game(
 
     let events_rx = orchestrator.take_events();
 
-    // Spawn event forwarder — we keep the JoinHandle so we can await
-    // it after deploy() to guarantee the Completed/Failed event reaches
-    // the frontend before the command returns.
-    let app_clone = app.clone();
-    let forwarder = events_rx.map(|mut rx| {
-        tokio::spawn(async move {
-            while let Some(event) = rx.recv().await {
-                let dto = match event {
-                    capydeploy_hub_deploy::DeployEvent::Progress {
-                        progress, status, ..
-                    } => UploadProgressDto {
-                        progress,
-                        status,
-                        error: None,
-                        done: false,
-                    },
-                    capydeploy_hub_deploy::DeployEvent::Completed { .. } => UploadProgressDto {
-                        progress: 1.0,
-                        status: "completed".into(),
-                        error: None,
-                        done: true,
-                    },
-                    capydeploy_hub_deploy::DeployEvent::Failed { error, .. } => UploadProgressDto {
-                        progress: 0.0,
-                        status: "failed".into(),
-                        error: Some(error),
-                        done: true,
-                    },
-                };
-                let _ = app_clone.emit("upload:progress", &dto);
-            }
-        })
-    });
+    // Keep the forwarder handle so the Completed/Failed event reaches the
+    // frontend before the command returns.
+    let forwarder = events_rx.map(|rx| spawn_progress_forwarder(app.clone(), rx));
 
     let results = orchestrator.deploy(deploy_config, vec![&adapter]).await;
 
@@ -150,6 +124,78 @@ pub async fn upload_game(
     }
 
     Ok(())
+}
+
+/// Deploys to the selected SSH device, emitting the same `upload:progress` events.
+async fn upload_over_ssh(
+    app: AppHandle,
+    state: &HubState,
+    active: crate::state::ActiveSsh,
+    setup: GameSetup,
+) -> Result<(), String> {
+    let artwork = capydeploy_hub_deploy::build_artwork_assignment(&setup);
+    let config = capydeploy_hub_deploy::DeployConfig { setup, artwork };
+    let cancel = tokio_util::sync::CancellationToken::new();
+    *state.deploy_cancel.lock().await = Some(cancel.clone());
+
+    let (tx, rx) = tokio::sync::mpsc::channel(64);
+    let forwarder = spawn_progress_forwarder(app, rx);
+    let device_id = active.device.id.clone();
+    let deploy = capydeploy_hub_deploy::SshDeploy::new(
+        &active.session,
+        &device_id,
+        &active.device.install_path,
+        cancel,
+    );
+    let result = deploy.deploy(&config, &tx).await;
+
+    let terminal = match &result {
+        Ok(_) => capydeploy_hub_deploy::DeployEvent::Completed { agent_id: device_id.clone() },
+        Err(e) => capydeploy_hub_deploy::DeployEvent::Failed {
+            agent_id: device_id.clone(),
+            error: e.to_string(),
+        },
+    };
+    let _ = tx.send(terminal).await;
+    drop(tx);
+    let _ = forwarder.await;
+    *state.deploy_cancel.lock().await = None;
+
+    result.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Forwards deploy events to the frontend as `upload:progress`.
+fn spawn_progress_forwarder(
+    app: AppHandle,
+    mut rx: tokio::sync::mpsc::Receiver<capydeploy_hub_deploy::DeployEvent>,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        while let Some(event) = rx.recv().await {
+            let dto = match event {
+                capydeploy_hub_deploy::DeployEvent::Progress {
+                    progress, status, ..
+                } => UploadProgressDto {
+                    progress,
+                    status,
+                    error: None,
+                    done: false,
+                },
+                capydeploy_hub_deploy::DeployEvent::Completed { .. } => UploadProgressDto {
+                    progress: 1.0,
+                    status: "completed".into(),
+                    error: None,
+                    done: true,
+                },
+                capydeploy_hub_deploy::DeployEvent::Failed { error, .. } => UploadProgressDto {
+                    progress: 0.0,
+                    status: "failed".into(),
+                    error: Some(error),
+                    done: true,
+                },
+            };
+            let _ = app.emit("upload:progress", &dto);
+        }
+    })
 }
 
 #[tauri::command]

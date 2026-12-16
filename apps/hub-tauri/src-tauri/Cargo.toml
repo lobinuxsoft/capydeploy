@@ -28,6 +28,7 @@ capydeploy-protocol = { workspace = true }
 capydeploy-discovery = { workspace = true }
 capydeploy-hub-connection = { workspace = true }
 capydeploy-hub-deploy = { workspace = true }
+capydeploy-hub-ssh = { workspace = true }
 capydeploy-hub-games = { workspace = true }
 capydeploy-hub-telemetry = { workspace = true }
 capydeploy-hub-console-log = { workspace = true }

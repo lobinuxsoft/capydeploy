@@ -14,6 +14,22 @@ pub async fn get_installed_games(
     state: State<'_, HubState>,
     _agent_id: String,
 ) -> Result<Vec<InstalledGameDto>, String> {
+    if let Ok(active) = crate::commands::ssh::active(&state).await {
+        let games =
+            capydeploy_hub_deploy::ssh_list_games(&active.session, &active.device.install_path)
+                .await
+                .map_err(|e| e.to_string())?;
+        return Ok(games
+            .into_iter()
+            .map(|g| InstalledGameDto {
+                name: g.name,
+                path: g.path,
+                size: String::new(),
+                app_id: Some(g.app_id),
+            })
+            .collect());
+    }
+
     let connected = state
         .connection_mgr
         .get_connected()
@@ -47,6 +63,16 @@ pub async fn delete_game(
     _agent_id: String,
     app_id: u32,
 ) -> Result<(), String> {
+    if let Ok(active) = crate::commands::ssh::active(&state).await {
+        return capydeploy_hub_deploy::ssh_delete_game(
+            &active.session,
+            &active.device.install_path,
+            app_id,
+        )
+        .await
+        .map_err(|e| e.to_string());
+    }
+
     let connected = state
         .connection_mgr
         .get_connected()
