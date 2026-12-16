@@ -34,8 +34,8 @@ jobs:
 
       - name: Build frontends (required by tauri_build)
         run: |
-          cd apps/hub-tauri/frontend && bun install && bun run build && cd ../../..
-          cd apps/agents/agent-tauri/frontend && bun install && bun run build && cd ../../..
+          cd apps/hub-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
+          cd apps/agents/agent-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
 
       - name: Check formatting
         run: cargo fmt --check --all
@@ -64,8 +64,8 @@ jobs:
 
       - name: Build frontends (required by tauri_build)
         run: |
-          cd apps/hub-tauri/frontend && bun install && bun run build && cd ../../..
-          cd apps/agents/agent-tauri/frontend && bun install && bun run build && cd ../../..
+          cd apps/hub-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
+          cd apps/agents/agent-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
 
       - name: Run tests
         run: cargo test --workspace
@@ -106,8 +106,8 @@ jobs:
       - name: Build frontends (required by tauri_build)
         shell: bash
         run: |
-          cd apps/hub-tauri/frontend && bun install && bun run build && cd ../../..
-          cd apps/agents/agent-tauri/frontend && bun install && bun run build && cd ../../..
+          cd apps/hub-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
+          cd apps/agents/agent-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
 
       - name: Build binaries
         run: cargo build --release -p capydeploy-hub-tauri -p capydeploy-agent-tauri
@@ -130,7 +130,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
 
       - name: Hub frontend check
-        run: cd apps/hub-tauri/frontend && bun install && bun run check
+        run: cd apps/hub-tauri/frontend && bun install --frozen-lockfile && bun run check
 
       - name: Agent frontend check
-        run: cd apps/agents/agent-tauri/frontend && bun install && bun run check
+        run: cd apps/agents/agent-tauri/frontend && bun install --frozen-lockfile && bun run check

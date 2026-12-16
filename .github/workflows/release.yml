@@ -55,8 +55,8 @@ jobs:
       - name: Build frontends (required by tauri_build)
         shell: bash
         run: |
-          cd apps/hub-tauri/frontend && bun install && bun run build && cd ../../..
-          cd apps/agents/agent-tauri/frontend && bun install && bun run build && cd ../../..
+          cd apps/hub-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
+          cd apps/agents/agent-tauri/frontend && bun install --frozen-lockfile && bun run build && cd ../../..
 
       - name: Build binaries
         run: cargo build --release -p capydeploy-hub-tauri -p capydeploy-agent-tauri
