@@ -23,6 +23,18 @@ const WS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 /// Read timeout for each WebSocket message.
 const WS_READ_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Remote calls carry tens of MB of base64 artwork over Wi-Fi.
+const REMOTE_READ_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Incoming size caps, well above any `Runtime.evaluate` reply.
+const WS_MAX_MESSAGE: usize = 256 * 1024 * 1024;
+
+/// Gap between clearing and setting a slot's artwork.
+const ARTWORK_CLEAR_GAP: Duration = Duration::from_millis(500);
+
+/// Poll interval while waiting for `SteamClient` to load.
+const READY_POLL: Duration = Duration::from_secs(1);
+
 /// CEF artwork asset type constants (match Steam's internal enum).
 pub const CEF_ASSET_GRID_PORTRAIT: i32 = 0;
 pub const CEF_ASSET_HERO: i32 = 1;
@@ -58,6 +70,7 @@ pub struct CefTab {
 /// CEF/CDP client for communicating with Steam.
 pub struct CefClient {
     endpoint: String,
+    read_timeout: Duration,
 }
 
 impl CefClient {
@@ -65,6 +78,34 @@ impl CefClient {
     pub fn new() -> Self {
         Self {
             endpoint: CEF_HTTP_ENDPOINT.to_string(),
+            read_timeout: WS_READ_TIMEOUT,
+        }
+    }
+
+    /// Creates a client for a forwarded debugger (e.g. an SSH tunnel's local end).
+    pub fn with_endpoint(endpoint: impl Into<String>) -> Self {
+        Self {
+            endpoint: endpoint.into(),
+            read_timeout: REMOTE_READ_TIMEOUT,
+        }
+    }
+
+    /// Waits until `SteamClient.Apps` is callable: an open port only means CEF
+    /// is up, not that Steam's JS has finished loading.
+    pub async fn wait_ready(&self, timeout: Duration) -> Result<(), SteamError> {
+        let deadline = tokio::time::Instant::now() + timeout;
+        let probe = "typeof SteamClient?.Apps?.AddShortcut === 'function'";
+        loop {
+            if let Ok(serde_json::Value::Bool(true)) = self.evaluate(probe).await {
+                return Ok(());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(SteamError::Timeout(format!(
+                    "SteamClient not ready after {}s",
+                    timeout.as_secs()
+                )));
+            }
+            tokio::time::sleep(READY_POLL).await;
         }
     }
 
@@ -103,9 +144,9 @@ impl CefClient {
     pub async fn evaluate(&self, js_expr: &str) -> Result<serde_json::Value, SteamError> {
         let tabs = self.get_tabs().await?;
         let tab = Self::find_js_context(&tabs)?;
-        let ws_url = &tab.web_socket_debugger_url;
+        let ws_url = rewrite_ws_host(&tab.web_socket_debugger_url, &self.endpoint);
 
-        evaluate_async(ws_url, js_expr).await
+        evaluate_async(&ws_url, js_expr, self.read_timeout).await
     }
 
     /// Evaluates JS and ignores the return value (for void operations).
@@ -199,12 +240,33 @@ impl CefClient {
         base64_data: &str,
         asset_type: i32,
     ) -> Result<(), SteamError> {
-        // Clear first, then set (matching Go behavior).
+        // Clear, wait, set: a Set right after Clear left stale art (Decky's sequencing).
         self.clear_custom_artwork(app_id, asset_type).await?;
+        tokio::time::sleep(ARTWORK_CLEAR_GAP).await;
 
         let js = format!(
             "SteamClient.Apps.SetCustomArtworkForApp({app_id}, {}, \"png\", {asset_type})",
             js_string(base64_data),
+        );
+        self.evaluate_void(&js).await
+    }
+
+    /// Sets launch options the way the Decky plugin does (`SetAppLaunchOptions`).
+    pub async fn set_app_launch_options(&self, app_id: u32, options: &str) -> Result<(), SteamError> {
+        let js = format!(
+            "SteamClient.Apps.SetAppLaunchOptions({app_id}, {})",
+            js_string(options),
+        );
+        self.evaluate_void(&js).await
+    }
+
+    /// Pins the logo bottom-left at 50%: without a saved position a new
+    /// logo can render invisible (Decky's workaround).
+    pub async fn pin_logo(&self, app_id: u32) -> Result<(), SteamError> {
+        let js = format!(
+            "(async () => {{ const o = window.appStore?.GetAppOverviewByAppID({app_id}); \
+             if (o) await window.appDetailsStore?.SaveCustomLogoPosition(o, \
+             {{ pinnedPosition: 'BottomLeft', nWidthPct: 50, nHeightPct: 50 }}); }})()"
         );
         self.evaluate_void(&js).await
     }
@@ -265,11 +327,28 @@ struct CdpResultValue {
     pub value: serde_json::Value,
 }
 
+/// Points a tab's debugger URL at our endpoint. CEF reports its own
+/// `127.0.0.1:8080`, which through a tunnel is the far side, not ours.
+fn rewrite_ws_host(ws_url: &str, endpoint: &str) -> String {
+    let Some(rest) = ws_url.strip_prefix("ws://") else {
+        return ws_url.to_string();
+    };
+    let path = rest.find('/').and_then(|i| rest.get(i..)).unwrap_or("");
+    format!("ws://{endpoint}{path}")
+}
+
 /// Evaluates JS via a CDP WebSocket connection.
-async fn evaluate_async(ws_url: &str, js_expr: &str) -> Result<serde_json::Value, SteamError> {
+async fn evaluate_async(
+    ws_url: &str,
+    js_expr: &str,
+    read_timeout: Duration,
+) -> Result<serde_json::Value, SteamError> {
+    let config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+        .max_message_size(Some(WS_MAX_MESSAGE))
+        .max_frame_size(Some(WS_MAX_MESSAGE));
     let (mut ws, _) = tokio::time::timeout(
         WS_HANDSHAKE_TIMEOUT,
-        tokio_tungstenite::connect_async(ws_url),
+        tokio_tungstenite::connect_async_with_config(ws_url, Some(config), true),
     )
     .await
     .map_err(|_| SteamError::Cef("CEF WebSocket handshake timeout".into()))?
@@ -294,7 +373,7 @@ async fn evaluate_async(ws_url: &str, js_expr: &str) -> Result<serde_json::Value
 
     // Read responses until we get the one with our ID.
     loop {
-        let frame = tokio::time::timeout(WS_READ_TIMEOUT, ws.next())
+        let frame = tokio::time::timeout(read_timeout, ws.next())
             .await
             .map_err(|_| SteamError::Cef("CEF response read timeout".into()))?
             .ok_or_else(|| SteamError::Cef("CEF WebSocket closed unexpectedly".into()))?
@@ -400,6 +479,15 @@ mod tests {
         );
         assert_eq!(js_string(""), r#""""#);
         assert_eq!(js_string("日本語ゲーム"), r#""日本語ゲーム""#);
+    }
+
+    #[test]
+    fn ws_url_follows_endpoint() {
+        assert_eq!(
+            rewrite_ws_host("ws://127.0.0.1:8080/devtools/page/AB", "127.0.0.1:41234"),
+            "ws://127.0.0.1:41234/devtools/page/AB"
+        );
+        assert_eq!(rewrite_ws_host("wss://x/y", "e"), "wss://x/y");
     }
 
     #[test]
