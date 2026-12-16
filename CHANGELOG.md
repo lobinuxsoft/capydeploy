@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.1](https://github.com/lobinuxsoft/capydeploy/compare/v1.3.0...v1.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* commit frontend lockfiles and freeze installs ([7c49f07](https://github.com/lobinuxsoft/capydeploy/commit/7c49f07b6fae4d4b7f591bd11ccb20ac31c9e079))
+* commit frontend lockfiles and freeze installs ([8942534](https://github.com/lobinuxsoft/capydeploy/commit/8942534ddcd4f6f2d7d30409f12a782f33b7a190))
+* commit frontend lockfiles and freeze installs ([4c644fc](https://github.com/lobinuxsoft/capydeploy/commit/4c644fc6b38c64f77ea999ec58708560fdfee3ef)), closes [#266](https://github.com/lobinuxsoft/capydeploy/issues/266)
+
 ## [1.3.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.2.2...v1.3.0) (2026-12-16)
 
 
