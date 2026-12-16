@@ -7,7 +7,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
 	DiscoveredAgent, ConnectionStatus, VersionInfo, HubInfo,
 	GameSetup, InstalledGame, SearchResult, ImageData, ArtworkFileResult,
-	FsListResponse
+	FsListResponse, SshDevice, SshConnectResult, SshStatus, SshSteamState
 } from '$lib/types';
 
 // ---------------------------------------------------------------------------
@@ -38,6 +38,22 @@ export const ConnectAgent = (agentID: string) => invoke<string>('connect_agent',
 export const DisconnectAgent = () => invoke<void>('disconnect_agent');
 export const GetConnectionStatus = () => invoke<ConnectionStatus>('get_connection_status');
 export const GetAgentInstallPath = () => invoke<string>('get_agent_install_path');
+
+// ---------------------------------------------------------------------------
+// SSH devices
+// ---------------------------------------------------------------------------
+
+export const GetSshDevices = () => invoke<SshDevice[]>('get_ssh_devices');
+export const SaveSshDevice = (device: SshDevice) => invoke<SshDevice>('save_ssh_device', { device });
+export const RemoveSshDevice = (id: string) => invoke<void>('remove_ssh_device', { id });
+export const ConnectSshDevice = (id: string, passphrase?: string) =>
+	invoke<SshConnectResult>('connect_ssh_device', { id, passphrase: passphrase ?? null });
+export const TrustSshHost = (id: string, fingerprint: string, passphrase?: string) =>
+	invoke<SshConnectResult>('trust_ssh_host', { id, fingerprint, passphrase: passphrase ?? null });
+export const DisconnectSshDevice = () => invoke<void>('disconnect_ssh_device');
+export const GetSshStatus = () => invoke<SshStatus | null>('get_ssh_status');
+export const GetSshSteamState = () => invoke<SshSteamState>('get_ssh_steam_state');
+export const EnableSshCefDebug = () => invoke<void>('enable_ssh_cef_debug');
 
 // ---------------------------------------------------------------------------
 // Console log commands

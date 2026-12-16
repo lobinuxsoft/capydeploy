@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Tabs } from '$lib/components/ui';
-	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, UpdateBanner } from '$lib/components';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner } from '$lib/components';
+	import { connectionStatus, targetConnected } from '$lib/stores/connection';
 	import { telemetry } from '$lib/stores/telemetry';
 	import { consolelog } from '$lib/stores/consolelog';
 	import { EventsOn } from '$lib/wailsjs';
@@ -16,7 +16,7 @@
 	// "Upload Game" and "Installed Games" only appear when an agent is connected.
 	let tabs = $derived([
 		{ id: 'devices', label: 'Devices' },
-		...($connectionStatus.connected ? [
+		...($targetConnected ? [
 			{ id: 'upload', label: 'Upload Game' },
 			{ id: 'games', label: 'Installed Games' }
 		] : []),
@@ -105,7 +105,10 @@
 				<Tabs {tabs}>
 					{#snippet children(activeTab)}
 						{#if activeTab === 'devices'}
-							<DeviceList />
+							<div class="space-y-6">
+								<SshDevices />
+								<DeviceList />
+							</div>
 						{:else if activeTab === 'upload'}
 							<GameSetupList />
 						{:else if activeTab === 'games'}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, Card } from '$lib/components/ui';
 	import ArtworkSelector from '$lib/components/ArtworkSelector.svelte';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { targetConnected } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
 	import type { InstalledGame, ArtworkSelection } from '$lib/types';
 	import { Folder, RefreshCw, Trash2, Pencil, Loader2 } from 'lucide-svelte';
@@ -17,7 +17,7 @@
 	let statusMessage = $state('Connect to a device and click Refresh');
 
 	async function refreshGames() {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -39,7 +39,7 @@
 	}
 
 	async function deleteGame(game: InstalledGame) {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -59,7 +59,7 @@
 	}
 
 	function editArtwork(game: InstalledGame) {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -107,7 +107,7 @@
 	{/if}
 
 	<div class="flex gap-2">
-		<Button variant="gradient" onclick={refreshGames} disabled={loading || !$connectionStatus.connected}>
+		<Button variant="gradient" onclick={refreshGames} disabled={loading || !$targetConnected}>
 			{#if loading}
 				<Loader2 class="w-4 h-4 mr-2 animate-spin" />
 				Loading...
@@ -140,7 +140,7 @@
 							variant="ghost"
 							size="icon"
 							onclick={() => editArtwork(game)}
-							disabled={!$connectionStatus.connected || savingArtwork}
+							disabled={!$targetConnected || savingArtwork}
 							class="hover:bg-accent"
 						>
 							{#if savingArtwork && editingGame?.name === game.name}
@@ -153,7 +153,7 @@
 							variant="ghost"
 							size="icon"
 							onclick={() => deleteGame(game)}
-							disabled={isDeleting || !$connectionStatus.connected}
+							disabled={isDeleting || !$targetConnected}
 							class="text-destructive hover:text-destructive hover:bg-destructive/10"
 						>
 							{#if isDeleting}
@@ -169,7 +169,7 @@
 
 		{#if games.length === 0 && !loading}
 			<div class="cd-section p-8 text-center cd-text-disabled">
-				{$connectionStatus.connected
+				{$targetConnected
 					? 'No games found. Click Refresh to scan the device.'
 					: 'Connect to a device to view installed games.'}
 			</div>

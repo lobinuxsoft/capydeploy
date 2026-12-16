@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, Card } from '$lib/components/ui';
 	import PairingDialog from './PairingDialog.svelte';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { connectionStatus, sshDevice } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
 	import type { DiscoveredAgent } from '$lib/types';
 	import { Monitor, LogIn, LogOut, RefreshCw, Loader2, Wifi, WifiOff } from 'lucide-svelte';
@@ -57,6 +57,8 @@
 		try {
 			const result = await ConnectAgent(agentID);
 			if (result === 'connected') {
+				// The backend dropped any SSH device: one deploy target at a time.
+				sshDevice.set(null);
 				await loadConnectionStatus();
 				toast.success('Connected');
 				connecting = null;
