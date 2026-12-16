@@ -1,0 +1,29 @@
+[package]
+name = "capydeploy-updater"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "In-app update check and self-update from GitHub Releases"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+semver = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+flate2 = "1"
+tar = "0.4"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+self-replace = "1"
+tauri = { workspace = true, optional = true }
+
+[features]
+tauri = ["dep:tauri"]
+
+[dev-dependencies]
+tempfile = "3"

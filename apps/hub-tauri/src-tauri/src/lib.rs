@@ -13,6 +13,8 @@ use capydeploy_hub_connection::ConnectionManager;
 use capydeploy_hub_connection::pairing::TokenStore;
 use capydeploy_hub_telemetry::TelemetryHub;
 
+use capydeploy_updater::App;
+use capydeploy_updater::tauri_commands::UpdateState;
 use config::HubConfig;
 use state::HubState;
 
@@ -61,6 +63,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(hub_state)
+        .manage(UpdateState::new(App::Hub, env!("CAPYDEPLOY_VERSION")))
         .manage(fs_transfer_state)
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -81,6 +84,9 @@ pub fn run() {
             commands::connection::cancel_pairing,
             // Settings
             commands::settings::get_version,
+            // Self-update
+            capydeploy_updater::tauri_commands::check_for_update,
+            capydeploy_updater::tauri_commands::install_update,
             commands::settings::get_hub_info,
             commands::settings::get_hub_name,
             commands::settings::set_hub_name,

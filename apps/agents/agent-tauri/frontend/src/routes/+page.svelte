@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { StatusPanel, SteamInfo, ProgressOverlay, AuthorizedHubs } from '$lib/components';
+	import { StatusPanel, SteamInfo, ProgressOverlay, AuthorizedHubs, UpdateBanner } from '$lib/components';
 </script>
 
 <ProgressOverlay />
@@ -19,6 +19,7 @@
 	</div>
 
 	<div class="px-4 space-y-4">
+		<UpdateBanner />
 		<StatusPanel />
 		<AuthorizedHubs />
 		<SteamInfo />

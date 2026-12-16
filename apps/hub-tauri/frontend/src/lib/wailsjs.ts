@@ -2,6 +2,7 @@
 // This is the ONLY file that changed from the original Svelte frontend.
 
 import { invoke } from '@tauri-apps/api/core';
+import type { UpdateStatus } from '$lib/types';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
 	DiscoveredAgent, ConnectionStatus, VersionInfo, HubInfo,
@@ -164,3 +165,10 @@ export const GetLogos = (gameID: number, filters: any, page: number) =>
 	invoke<ImageData[]>('get_logos', { gameId: gameID, filters, page });
 export const GetIcons = (gameID: number, filters: any, page: number) =>
 	invoke<ImageData[]>('get_icons', { gameId: gameID, filters, page });
+
+// ---------------------------------------------------------------------------
+// Self-update
+// ---------------------------------------------------------------------------
+
+export const CheckForUpdate = () => invoke<UpdateStatus>('check_for_update');
+export const InstallUpdate = () => invoke<void>('install_update');

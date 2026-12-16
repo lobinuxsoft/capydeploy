@@ -72,6 +72,12 @@ Also available: [Linux tar.gz](https://github.com/lobinuxsoft/capydeploy/release
 
 See the [Installation Guide](https://lobinuxsoft.github.io/capydeploy/install) for platform-specific instructions.
 
+### Updates
+
+The Hub and the Agent check GitHub Releases at startup and every 6 hours. When a newer version is out, a banner offers an **Update** button: the app downloads the file that matches how it was installed (AppImage, Linux binary or Windows executable), verifies its SHA-256 against the release, replaces itself and restarts. Set `CAPYDEPLOY_DISABLE_UPDATER=1` to turn this off (for example in distro packages). Debug builds skip the check unless `CAPYDEPLOY_UPDATER_DEV=1` is set.
+
+The AppImage must sit in a folder you can write to (the auto-install puts it in `~/.local/bin`).
+
 ## Building from Source (for contributors)
 
 ### Requirements

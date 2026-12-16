@@ -34,6 +34,7 @@ capydeploy-hub-console-log = { workspace = true }
 capydeploy-hub-settings = { workspace = true }
 capydeploy-steamgriddb = { workspace = true }
 capydeploy-data-channel = { workspace = true }
+capydeploy-updater = { workspace = true, features = ["tauri"] }
 
 # Core
 tokio = { workspace = true }

@@ -17,6 +17,8 @@ use capydeploy_protocol::envelope::Message;
 use tokio_util::sync::CancellationToken;
 use tracing_subscriber::EnvFilter;
 
+use capydeploy_updater::App;
+use capydeploy_updater::tauri_commands::UpdateState;
 use config::AgentConfig;
 use state::AgentState;
 
@@ -127,6 +129,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(state_arc.clone())
+        .manage(UpdateState::new(App::Agent, env!("CAPYDEPLOY_VERSION")))
         .setup(move |app| {
             // Start WS server + discovery
             let handle = app.handle().clone();
@@ -140,6 +143,9 @@ pub fn run() {
             // Status
             commands::status::get_status,
             commands::status::get_version,
+            // Self-update
+            capydeploy_updater::tauri_commands::check_for_update,
+            capydeploy_updater::tauri_commands::install_update,
             // Settings
             commands::settings::set_name,
             commands::settings::get_install_path,
