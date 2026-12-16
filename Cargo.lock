@@ -565,6 +565,7 @@ dependencies = [
  "capydeploy-hub-deploy",
  "capydeploy-hub-games",
  "capydeploy-hub-settings",
+ "capydeploy-hub-ssh",
  "capydeploy-hub-telemetry",
  "capydeploy-protocol",
  "capydeploy-steamgriddb",

@@ -99,6 +99,27 @@ pub async fn get_ssh_status(state: State<'_, HubState>) -> Result<Option<SshStat
     }))
 }
 
+/// What the device's Steam needs before a deploy can create shortcuts.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SshSteamStateDto {
+    pub steam_running: bool,
+    pub debugger_enabled: bool,
+}
+
+#[tauri::command]
+pub async fn get_ssh_steam_state(state: State<'_, HubState>) -> Result<SshSteamStateDto, String> {
+    let session = active(&state).await?.session;
+    let layout = session.steam_layout().await.map_err(|e| e.to_string())?;
+    Ok(SshSteamStateDto {
+        steam_running: session.steam_running().await.map_err(|e| e.to_string())?,
+        debugger_enabled: session
+            .cef_debug_enabled(&layout)
+            .await
+            .map_err(|e| e.to_string())?,
+    })
+}
+
 /// Creates Steam's debug file on the device. The user restarts Steam afterwards.
 #[tauri::command]
 pub async fn enable_ssh_cef_debug(state: State<'_, HubState>) -> Result<(), String> {

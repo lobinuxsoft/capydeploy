@@ -92,6 +92,7 @@ pub fn run() {
             commands::ssh::disconnect_ssh_device,
             commands::ssh::get_ssh_status,
             commands::ssh::enable_ssh_cef_debug,
+            commands::ssh::get_ssh_steam_state,
             // Settings
             commands::settings::get_version,
             // Self-update

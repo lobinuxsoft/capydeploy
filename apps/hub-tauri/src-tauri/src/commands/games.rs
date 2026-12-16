@@ -101,6 +101,7 @@ pub async fn update_game_artwork(
     icon: String,
     _game_id: i32,
 ) -> Result<(), String> {
+    reject_ssh(&state, "changing artwork").await?;
     let connected = state
         .connection_mgr
         .get_connected()
@@ -128,6 +129,9 @@ pub async fn update_game_artwork(
 
 #[tauri::command]
 pub async fn get_agent_install_path(state: State<'_, HubState>) -> Result<String, String> {
+    if let Ok(active) = crate::commands::ssh::active(&state).await {
+        return Ok(active.device.install_path);
+    }
     let mgr = state.connection_mgr.clone();
     let resp = mgr
         .send_request::<()>(MessageType::GetConfig, None)
@@ -148,6 +152,7 @@ pub async fn set_game_log_wrapper(
     app_id: u32,
     enabled: bool,
 ) -> Result<(), String> {
+    reject_ssh(&state, "the game log wrapper").await?;
     let connected = state
         .connection_mgr
         .get_connected()
@@ -163,5 +168,13 @@ pub async fn set_game_log_wrapper(
         .set_game_log_wrapper(&adapter, app_id, enabled)
         .await
         .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Agent-only features fail loudly over SSH instead of hitting a missing agent.
+async fn reject_ssh(state: &HubState, feature: &str) -> Result<(), String> {
+    if crate::commands::ssh::active(state).await.is_ok() {
+        return Err(format!("{feature} is not available over SSH yet"));
+    }
     Ok(())
 }
