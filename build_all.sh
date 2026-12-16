@@ -481,7 +481,7 @@ build_frontend() {
     echo -e "  ${YELLOW}[$name]${NC} Installing dependencies & building..."
     pushd "$ROOT_DIR/$dir" > /dev/null
     if [ $SKIP_DEPS -eq 0 ]; then
-        bun install --frozen-lockfile 2>/dev/null || bun install
+        bun install --frozen-lockfile
     fi
     bun run build
     popd > /dev/null
