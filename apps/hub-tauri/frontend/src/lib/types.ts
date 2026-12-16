@@ -266,3 +266,32 @@ export const logoMimes = ['All Formats', 'image/png', 'image/webp'];
 export const iconMimes = ['All Formats', 'image/png', 'image/vnd.microsoft.icon'];
 
 export const animationOptions = ['All', 'Static Only', 'Animated Only'];
+
+// ---------------------------------------------------------------------------
+// Self-update
+// ---------------------------------------------------------------------------
+
+export interface UpdateInfo {
+	currentVersion: string;
+	latestVersion: string;
+	releaseUrl: string;
+	notes: string;
+	assetName: string;
+	downloadUrl: string;
+	size: number;
+	sha256: string | null;
+	checksumsUrl: string | null;
+}
+
+export interface UpdateStatus {
+	currentVersion: string;
+	supported: boolean;
+	installMethod: string | null;
+	unsupportedReason: string | null;
+	update: UpdateInfo | null;
+}
+
+export interface UpdateProgress {
+	downloaded: number;
+	total: number | null;
+}

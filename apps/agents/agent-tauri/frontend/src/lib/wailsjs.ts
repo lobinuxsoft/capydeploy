@@ -2,6 +2,7 @@
 // This is the ONLY file that changed from the original Svelte frontend.
 
 import { invoke } from '@tauri-apps/api/core';
+import type { UpdateStatus } from '$lib/types';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { AgentStatus, VersionInfo, SteamUserInfo, ShortcutInfo } from '$lib/types';
 
@@ -88,3 +89,10 @@ export const SetConsoleLogEnabled = (enabled: boolean) =>
 
 export const GetAuthorizedHubs = () => invoke<AuthorizedHubDto[]>('get_authorized_hubs');
 export const RevokeHub = (hubId: string) => invoke<void>('revoke_hub', { hubId });
+
+// ---------------------------------------------------------------------------
+// Self-update
+// ---------------------------------------------------------------------------
+
+export const CheckForUpdate = () => invoke<UpdateStatus>('check_for_update');
+export const InstallUpdate = () => invoke<void>('install_update');

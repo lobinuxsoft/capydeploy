@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Tabs } from '$lib/components/ui';
-	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings } from '$lib/components';
+	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, UpdateBanner } from '$lib/components';
 	import { connectionStatus } from '$lib/stores/connection';
 	import { telemetry } from '$lib/stores/telemetry';
 	import { consolelog } from '$lib/stores/consolelog';
@@ -99,6 +99,7 @@
 
 	<!-- Main content -->
 	<div class="p-6">
+		<UpdateBanner />
 		<div class="flex items-center gap-3 mb-4">
 			<div class="flex-1">
 				<Tabs {tabs}>
