@@ -58,21 +58,24 @@ struct LogEntry {
     line: i32,
 }
 
-/// Discovers the CEF debug tab and returns its WebSocket URL.
-pub async fn discover_ws_url() -> Result<String, String> {
-    let client = CefClient::new();
-    let tabs = client
-        .get_tabs()
+/// Discovers the CEF debug tab and returns its WebSocket URL. `endpoint`
+/// overrides the local debugger (the Hub passes an SSH tunnel).
+pub async fn discover_ws_url(endpoint: Option<&str>) -> Result<String, String> {
+    let client = match endpoint {
+        Some(e) => CefClient::with_endpoint(e),
+        None => CefClient::new(),
+    };
+    client
+        .js_context_ws_url()
         .await
-        .map_err(|e| format!("failed to discover CEF tabs: {e}"))?;
-
-    let tab = CefClient::find_js_context(&tabs).map_err(|e| format!("no suitable tab: {e}"))?;
-
-    if tab.web_socket_debugger_url.is_empty() {
-        return Err("tab has no WebSocket debugger URL".into());
-    }
-
-    Ok(tab.web_socket_debugger_url.clone())
+        .map_err(|e| format!("failed to discover CEF tab: {e}"))
+        .and_then(|url| {
+            if url.is_empty() {
+                Err("tab has no WebSocket debugger URL".into())
+            } else {
+                Ok(url)
+            }
+        })
 }
 
 /// Result of connecting and streaming: why the connection ended.

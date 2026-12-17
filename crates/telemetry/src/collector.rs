@@ -3,13 +3,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use capydeploy_protocol::telemetry::{
-    BatteryMetrics, CpuMetrics, FanMetrics, GpuMetrics, MemoryMetrics, PowerMetrics, SteamStatus,
-    TelemetryData,
-};
+use capydeploy_protocol::telemetry::{SteamStatus, TelemetryData};
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
+use crate::parse::{CpuDelta, Reading, assemble};
 use crate::platform;
 
 /// Callback invoked with each telemetry snapshot.
@@ -30,9 +28,7 @@ struct CollectorInner {
     send_fn: SendFn,
     steam_status_fn: Option<SteamStatusFn>,
     cancel: Option<CancellationToken>,
-    prev_idle: u64,
-    prev_total: u64,
-    primed: bool,
+    cpu_delta: CpuDelta,
 }
 
 impl Collector {
@@ -43,9 +39,7 @@ impl Collector {
                 send_fn,
                 steam_status_fn: None,
                 cancel: None,
-                prev_idle: 0,
-                prev_total: 0,
-                primed: false,
+                cpu_delta: CpuDelta::default(),
             })),
         }
     }
@@ -71,11 +65,8 @@ impl Collector {
             v => v.max(1),
         };
 
-        // Prime CPU counters.
-        let (idle, total) = platform::read_cpu_times();
-        inner.prev_idle = idle;
-        inner.prev_total = total;
-        inner.primed = false;
+        // CPU usage restarts from a fresh baseline.
+        inner.cpu_delta = CpuDelta::default();
 
         let cancel = CancellationToken::new();
         inner.cancel = Some(cancel.clone());
@@ -95,7 +86,7 @@ impl Collector {
         let mut inner = self.inner.lock().await;
         if let Some(cancel) = inner.cancel.take() {
             cancel.cancel();
-            inner.primed = false;
+            inner.cpu_delta = CpuDelta::default();
             tracing::info!("telemetry collector stopped");
         }
     }
@@ -142,133 +133,30 @@ async fn collect(inner: &Arc<Mutex<CollectorInner>>) -> TelemetryData {
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
 
-    // CPU usage (requires delta from previous read).
-    let (cpu_usage, prev_idle, prev_total, was_primed) = {
-        let mut guard = inner.lock().await;
-        let (idle, total) = platform::read_cpu_times();
-
-        let usage = if guard.primed && total > guard.prev_total {
-            let d_total = total - guard.prev_total;
-            let d_idle = idle - guard.prev_idle;
-            let pct = (1.0 - d_idle as f64 / d_total as f64) * 100.0;
-            (pct * 10.0).floor() / 10.0 // One decimal place.
-        } else {
-            -1.0
-        };
-
-        let was_primed = guard.primed;
-        guard.prev_idle = idle;
-        guard.prev_total = total;
-        guard.primed = true;
-
-        (usage, idle, total, was_primed)
-    };
-    let _ = (prev_idle, prev_total, was_primed);
-
-    let cpu_temp = platform::read_cpu_temp();
-    let cpu_freq = platform::read_cpu_freq();
-
-    let cpu = if cpu_usage >= 0.0 || cpu_temp >= 0.0 || cpu_freq >= 0.0 {
-        Some(CpuMetrics {
-            usage_percent: cpu_usage,
-            temp_celsius: cpu_temp,
-            freq_m_hz: cpu_freq,
-        })
-    } else {
-        None
+    let reading = Reading {
+        cpu_times: platform::read_cpu_times(),
+        cpu_temp: platform::read_cpu_temp(),
+        cpu_freq: platform::read_cpu_freq(),
+        gpu_usage: platform::read_gpu_usage(),
+        gpu_temp: platform::read_gpu_temp(),
+        gpu_freq: platform::read_gpu_freq(),
+        gpu_mem_freq: platform::read_gpu_mem_freq(),
+        vram: platform::read_vram(),
+        mem: platform::read_mem_info(),
+        battery: platform::read_battery(),
+        power: platform::read_power_info(),
+        fan_rpm: platform::read_fan_speed(),
     };
 
-    // GPU.
-    let gpu_usage = platform::read_gpu_usage();
-    let gpu_temp = platform::read_gpu_temp();
-    let gpu_freq = platform::read_gpu_freq();
-    let gpu_mem_freq = platform::read_gpu_mem_freq();
-    let (vram_used, vram_total) = platform::read_vram();
-
-    let gpu = if gpu_usage >= 0.0 || gpu_temp >= 0.0 || gpu_freq >= 0.0 {
-        Some(GpuMetrics {
-            usage_percent: gpu_usage,
-            temp_celsius: gpu_temp,
-            freq_m_hz: gpu_freq,
-            mem_freq_m_hz: if gpu_mem_freq >= 0.0 {
-                gpu_mem_freq
-            } else {
-                0.0
-            },
-            vram_used_bytes: vram_used.max(0),
-            vram_total_bytes: vram_total.max(0),
-        })
-    } else {
-        None
-    };
-
-    // Memory.
-    let (mem_total, mem_avail, swap_total, swap_free) = platform::read_mem_info();
-    let memory = if mem_total > 0 {
-        let usage_pct = (mem_total - mem_avail) as f64 / mem_total as f64 * 100.0;
-        Some(MemoryMetrics {
-            total_bytes: mem_total,
-            available_bytes: mem_avail,
-            usage_percent: (usage_pct * 10.0).floor() / 10.0,
-            swap_total_bytes: swap_total.max(0),
-            swap_free_bytes: swap_free.max(0),
-        })
-    } else {
-        None
-    };
-
-    // Battery.
-    let (bat_cap, bat_status) = platform::read_battery();
-    let battery = if bat_cap >= 0 {
-        Some(BatteryMetrics {
-            capacity: bat_cap,
-            status: bat_status,
-        })
-    } else {
-        None
-    };
-
-    // Power.
-    let (tdp, power_draw) = platform::read_power_info();
-    let power = if tdp > 0.0 || power_draw > 0.0 {
-        Some(PowerMetrics {
-            tdp_watts: tdp,
-            power_watts: power_draw,
-        })
-    } else {
-        None
-    };
-
-    // Fan.
-    let fan_rpm = platform::read_fan_speed();
-    let fan = if fan_rpm >= 0 {
-        Some(FanMetrics { rpm: fan_rpm })
-    } else {
-        None
-    };
-
-    // Steam status.
-    let steam = {
-        let guard = inner.lock().await;
-        guard.steam_status_fn.as_ref().map(|f| {
-            let (running, gaming_mode) = f();
-            SteamStatus {
-                running,
-                gaming_mode,
-            }
-        })
-    };
-
-    TelemetryData {
-        timestamp,
-        cpu,
-        gpu,
-        memory,
-        battery,
-        power,
-        fan,
-        steam,
-    }
+    let mut guard = inner.lock().await;
+    let steam = guard.steam_status_fn.as_ref().map(|f| {
+        let (running, gaming_mode) = f();
+        SteamStatus {
+            running,
+            gaming_mode,
+        }
+    });
+    assemble(&reading, &mut guard.cpu_delta, steam, timestamp)
 }
 
 #[cfg(test)]
@@ -336,9 +224,7 @@ mod tests {
             send_fn: Box::new(|_| {}),
             steam_status_fn: Some(Box::new(|| (false, false))),
             cancel: None,
-            prev_idle: 0,
-            prev_total: 0,
-            primed: false,
+            cpu_delta: CpuDelta::default(),
         }));
 
         // First collect (priming) — CPU usage should be -1.
@@ -366,9 +252,7 @@ mod tests {
             send_fn: Box::new(|_| {}),
             steam_status_fn: Some(Box::new(|| (true, true))),
             cancel: None,
-            prev_idle: 0,
-            prev_total: 0,
-            primed: false,
+            cpu_delta: CpuDelta::default(),
         }));
 
         let data = collect(&inner).await;

@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { Button, Card } from '$lib/components/ui';
 	import ArtworkSelector from '$lib/components/ArtworkSelector.svelte';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { targetConnected } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
-	import type { InstalledGame, ArtworkSelection } from '$lib/types';
-	import { Folder, RefreshCw, Trash2, Pencil, Loader2 } from 'lucide-svelte';
-	import { GetInstalledGames, DeleteGame, GetAgentInstallPath, UpdateGameArtwork } from '$lib/wailsjs';
+	import type { InstalledGame, ArtworkSelection, GameLogWrapperStatus } from '$lib/types';
+	import { Folder, RefreshCw, Trash2, Pencil, Loader2, ScrollText } from 'lucide-svelte';
+	import {
+		GetInstalledGames, DeleteGame, GetAgentInstallPath, UpdateGameArtwork, SetGameLogWrapper, EventsOn
+	} from '$lib/wailsjs';
+	import { browser } from '$app/environment';
 
 	let installPath = $state('');
 	let games = $state<InstalledGame[]>([]);
@@ -15,9 +18,34 @@
 	let showArtworkSelector = $state(false);
 	let savingArtwork = $state(false);
 	let statusMessage = $state('Connect to a device and click Refresh');
+	let wrappers = $state<Record<number, boolean>>({});
+	let togglingLog = $state<number | null>(null);
+
+	$effect(() => {
+		if (!browser) return;
+		return EventsOn('gamelog:status', (event: GameLogWrapperStatus) => {
+			wrappers = event.wrappers ?? {};
+		});
+	});
+
+	// Captures the game's stdout/stderr into the Console window on its next launch.
+	async function toggleGameLog(game: InstalledGame) {
+		if (!game.appId) return;
+		const enabled = !wrappers[game.appId];
+		togglingLog = game.appId;
+		try {
+			await SetGameLogWrapper(game.appId, enabled);
+			wrappers = { ...wrappers, [game.appId]: enabled };
+			toast.success(enabled ? 'Game log capture on' : 'Game log capture off', game.name);
+		} catch (e) {
+			toast.error('Could not change game log capture', String(e));
+		} finally {
+			togglingLog = null;
+		}
+	}
 
 	async function refreshGames() {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -39,7 +67,7 @@
 	}
 
 	async function deleteGame(game: InstalledGame) {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -59,7 +87,7 @@
 	}
 
 	function editArtwork(game: InstalledGame) {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -107,7 +135,7 @@
 	{/if}
 
 	<div class="flex gap-2">
-		<Button variant="gradient" onclick={refreshGames} disabled={loading || !$connectionStatus.connected}>
+		<Button variant="gradient" onclick={refreshGames} disabled={loading || !$targetConnected}>
 			{#if loading}
 				<Loader2 class="w-4 h-4 mr-2 animate-spin" />
 				Loading...
@@ -136,11 +164,27 @@
 						{#if game.size && game.size !== 'N/A'}
 							<span class="text-sm cd-mono">{game.size}</span>
 						{/if}
+						{#if game.appId}
+							<Button
+								variant="ghost"
+								size="icon"
+								onclick={() => toggleGameLog(game)}
+								disabled={!$targetConnected || togglingLog === game.appId}
+								title={wrappers[game.appId] ? 'Stop capturing game log' : 'Capture game log on next launch'}
+								class={wrappers[game.appId] ? 'text-primary hover:bg-accent' : 'hover:bg-accent'}
+							>
+								{#if togglingLog === game.appId}
+									<Loader2 class="w-4 h-4 animate-spin" />
+								{:else}
+									<ScrollText class="w-4 h-4" />
+								{/if}
+							</Button>
+						{/if}
 						<Button
 							variant="ghost"
 							size="icon"
 							onclick={() => editArtwork(game)}
-							disabled={!$connectionStatus.connected || savingArtwork}
+							disabled={!$targetConnected || savingArtwork}
 							class="hover:bg-accent"
 						>
 							{#if savingArtwork && editingGame?.name === game.name}
@@ -153,7 +197,7 @@
 							variant="ghost"
 							size="icon"
 							onclick={() => deleteGame(game)}
-							disabled={isDeleting || !$connectionStatus.connected}
+							disabled={isDeleting || !$targetConnected}
 							class="text-destructive hover:text-destructive hover:bg-destructive/10"
 						>
 							{#if isDeleting}
@@ -169,7 +213,7 @@
 
 		{#if games.length === 0 && !loading}
 			<div class="cd-section p-8 text-center cd-text-disabled">
-				{$connectionStatus.connected
+				{$targetConnected
 					? 'No games found. Click Refresh to scan the device.'
 					: 'Connect to a device to view installed games.'}
 			</div>

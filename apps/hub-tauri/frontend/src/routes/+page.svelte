@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Tabs } from '$lib/components/ui';
-	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, UpdateBanner } from '$lib/components';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner } from '$lib/components';
+	import { connectionStatus, sshDevice, targetConnected } from '$lib/stores/connection';
 	import { telemetry } from '$lib/stores/telemetry';
 	import { consolelog } from '$lib/stores/consolelog';
 	import { EventsOn } from '$lib/wailsjs';
@@ -16,12 +16,24 @@
 	// "Upload Game" and "Installed Games" only appear when an agent is connected.
 	let tabs = $derived([
 		{ id: 'devices', label: 'Devices' },
-		...($connectionStatus.connected ? [
+		...($targetConnected ? [
 			{ id: 'upload', label: 'Upload Game' },
 			{ id: 'games', label: 'Installed Games' }
 		] : []),
 		{ id: 'settings', label: 'Settings' }
 	]);
+
+	// SSH has no connection:changed event: reset live views when the target goes away.
+	let hadTarget = false;
+	$effect(() => {
+		const now = $targetConnected;
+		if (hadTarget && !now) {
+			telemetry.reset();
+			consolelog.reset();
+			closeAllPopouts();
+		}
+		hadTarget = now;
+	});
 
 	// Global event listeners — must live here (always mounted) so events
 	// are not lost when sub-components unmount on tab switch.
@@ -105,7 +117,10 @@
 				<Tabs {tabs}>
 					{#snippet children(activeTab)}
 						{#if activeTab === 'devices'}
-							<DeviceList />
+							<div class="space-y-6">
+								<SshDevices />
+								<DeviceList />
+							</div>
 						{:else if activeTab === 'upload'}
 							<GameSetupList />
 						{:else if activeTab === 'games'}
@@ -116,7 +131,7 @@
 					{/snippet}
 				</Tabs>
 			</div>
-			{#if $connectionStatus.connected}
+			{#if $targetConnected}
 				<div class="flex items-center gap-1 self-start">
 					<button
 						type="button"
@@ -136,7 +151,7 @@
 						<Terminal class="w-4 h-4" />
 						Console
 					</button>
-					{#if $connectionStatus.capabilities.includes('file_browser')}
+					{#if $sshDevice || $connectionStatus.capabilities.includes('file_browser')}
 						<button
 							type="button"
 							onclick={() => openPopout({ label: POPOUT_LABELS.filebrowser, title: 'CapyDeploy - Files', url: '/filebrowser', width: 900, height: 600 })}

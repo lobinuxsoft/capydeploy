@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, Card } from '$lib/components/ui';
 	import PairingDialog from './PairingDialog.svelte';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { connectionStatus, sshDevice } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
 	import type { DiscoveredAgent } from '$lib/types';
 	import { Monitor, LogIn, LogOut, RefreshCw, Loader2, Wifi, WifiOff } from 'lucide-svelte';
@@ -57,6 +57,8 @@
 		try {
 			const result = await ConnectAgent(agentID);
 			if (result === 'connected') {
+				// The backend dropped any SSH device: one deploy target at a time.
+				sshDevice.set(null);
 				await loadConnectionStatus();
 				toast.success('Connected');
 				connecting = null;
@@ -236,7 +238,7 @@
 					No agents discovered on the network.
 				</div>
 				<div class="text-sm cd-text-disabled">
-					Make sure the CapyDeploy Agent is running on your handheld device.
+					Only needed for devices without SSH. With SSH, add the device above: no Agent required.
 				</div>
 				<Button variant="gradient" onclick={refresh}>
 					<RefreshCw class="w-4 h-4 mr-2" />

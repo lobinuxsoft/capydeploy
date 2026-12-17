@@ -27,6 +27,10 @@ pub async fn refresh_discovery(
 pub async fn connect_agent(state: State<'_, HubState>, agent_id: String) -> Result<String, String> {
     // Returns "connected" or "pairing_required" so the frontend can
     // distinguish both cases and avoid false "Connected" toasts.
+    // One deploy target at a time: an Agent replaces any SSH device.
+    if let Some(active) = state.ssh.lock().await.take() {
+        active.close().await;
+    }
     match state.connection_mgr.connect_agent(&agent_id).await {
         Ok(_) => Ok("connected".into()),
         Err(capydeploy_hub_connection::WsError::PairingFailed(_)) => Ok("pairing_required".into()),
