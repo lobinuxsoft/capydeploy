@@ -12,7 +12,7 @@ use tokio::sync::mpsc::Sender;
 use tokio_util::sync::CancellationToken;
 
 use crate::ssh_steam::{self, SteamReady};
-use crate::{ArtworkSource, CompleteUploadResult, DeployConfig, DeployError, DeployEvent};
+use crate::{ArtworkAssignment, ArtworkSource, CompleteUploadResult, DeployConfig, DeployError, DeployEvent};
 
 /// Default install root on the target when the device sets none.
 pub const DEFAULT_INSTALL_ROOT: &str = "~/Games";
@@ -121,11 +121,11 @@ impl<'a> SshDeploy<'a> {
         }
 
         self.progress(events, 0.9, "Applying artwork...").await;
-        self.apply_artwork(&cef, app_id, config).await;
+        apply_artwork(&self.http, &cef, app_id, &config.artwork).await;
 
         if !matches!(config.artwork.icon, ArtworkSource::None) {
             self.progress(events, 0.96, "Setting icon...").await;
-            if let Err(e) = self.apply_icon(&layout, app_id, &config.artwork.icon).await {
+            if let Err(e) = apply_icon(&self.http, self.session, &layout, app_id, &config.artwork.icon).await {
                 tracing::warn!("failed to set icon for appID {app_id}: {e}");
             }
         }
@@ -135,78 +135,6 @@ impl<'a> SshDeploy<'a> {
             path: game_dir,
             app_id,
         })
-    }
-
-    /// Applies each slot independently: one bad image must not lose the others.
-    async fn apply_artwork(&self, cef: &CefClient, app_id: u32, config: &DeployConfig) {
-        let art = &config.artwork;
-        let slots = [
-            (&art.grid, SLOT_PORTRAIT),
-            (&art.hero, SLOT_HERO),
-            (&art.logo, SLOT_LOGO),
-            (&art.banner, SLOT_LANDSCAPE),
-        ];
-        for (source, slot) in slots {
-            let data = match self.fetch(source).await {
-                Ok(Some((data, _))) => data,
-                Ok(None) => continue,
-                Err(e) => {
-                    tracing::warn!("artwork slot {slot}: {e}");
-                    continue;
-                }
-            };
-            let b64 = base64::engine::general_purpose::STANDARD.encode(&data);
-            if let Err(e) = cef.set_custom_artwork(app_id, &b64, slot).await {
-                tracing::warn!("artwork slot {slot} failed: {e}");
-                continue;
-            }
-            if slot == SLOT_LOGO && let Err(e) = cef.pin_logo(app_id).await {
-                tracing::warn!("failed to pin logo position: {e}");
-            }
-        }
-    }
-
-    /// Icon = `{appid}_icon.<ext>` in the grid dir + `icon` in shortcuts.vdf.
-    async fn apply_icon(
-        &self,
-        layout: &SteamLayout,
-        app_id: u32,
-        source: &ArtworkSource,
-    ) -> Result<(), DeployError> {
-        let Some((data, ext)) = self.fetch(source).await? else {
-            return Ok(());
-        };
-        let sftp = self.session.sftp().await.map_err(ssh_err)?;
-        let grid = layout.grid_dir();
-        sftp.ensure_dir(&grid).await.map_err(ssh_err)?;
-        let icon_path = format!("{grid}/{app_id}_icon.{ext}");
-        sftp.write(&icon_path, &data).await.map_err(ssh_err)?;
-        ssh_steam::patch_icon(&sftp, layout, app_id, &icon_path).await
-    }
-
-    /// Loads artwork bytes and their file extension, `None` if the slot is empty.
-    async fn fetch(&self, source: &ArtworkSource) -> Result<Option<(Vec<u8>, &'static str)>, DeployError> {
-        match source {
-            ArtworkSource::None => Ok(None),
-            ArtworkSource::Local(path) => {
-                let data = tokio::fs::read(path).await?;
-                Ok(Some((data, image_ext(path))))
-            }
-            ArtworkSource::Remote(url) => {
-                let resp = self
-                    .http
-                    .get(url)
-                    .send()
-                    .await
-                    .and_then(|r| r.error_for_status())
-                    .map_err(|e| DeployError::Artwork(format!("failed to download artwork: {e}")))?;
-                let data = resp
-                    .bytes()
-                    .await
-                    .map_err(|e| DeployError::Artwork(format!("failed to read artwork: {e}")))?;
-                Ok(Some((data.to_vec(), image_ext(url))))
-            }
-        }
     }
 
     async fn progress(&self, events: &Sender<DeployEvent>, progress: f64, status: &str) {
@@ -226,6 +154,87 @@ impl<'a> SshDeploy<'a> {
         Ok(())
     }
 }
+
+/// Replaces artwork of an installed game, like the Agent's artwork update.
+pub async fn update_artwork(session: &SshSession, app_id: u32, art: &ArtworkAssignment) -> Result<(), DeployError> {
+    let SteamReady { layout, tunnel } = ssh_steam::connect_steam(session).await?;
+    let cef = CefClient::with_endpoint(tunnel.local_addr().to_string());
+    let http = reqwest::Client::new();
+    apply_artwork(&http, &cef, app_id, art).await;
+    apply_icon(&http, session, &layout, app_id, &art.icon).await
+}
+
+/// Applies each slot independently: one bad image must not lose the others.
+async fn apply_artwork(http: &reqwest::Client, cef: &CefClient, app_id: u32, art: &ArtworkAssignment) {
+    let slots = [
+        (&art.grid, SLOT_PORTRAIT),
+        (&art.hero, SLOT_HERO),
+        (&art.logo, SLOT_LOGO),
+        (&art.banner, SLOT_LANDSCAPE),
+    ];
+    for (source, slot) in slots {
+        let data = match fetch(http, source).await {
+            Ok(Some((data, _))) => data,
+            Ok(None) => continue,
+            Err(e) => {
+                tracing::warn!("artwork slot {slot}: {e}");
+                continue;
+            }
+        };
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&data);
+        if let Err(e) = cef.set_custom_artwork(app_id, &b64, slot).await {
+            tracing::warn!("artwork slot {slot} failed: {e}");
+            continue;
+        }
+        if slot == SLOT_LOGO && let Err(e) = cef.pin_logo(app_id).await {
+            tracing::warn!("failed to pin logo position: {e}");
+        }
+    }
+}
+
+/// Icon = `{appid}_icon.<ext>` in the grid dir + `icon` in shortcuts.vdf.
+async fn apply_icon(
+    http: &reqwest::Client,
+    session: &SshSession,
+    layout: &SteamLayout,
+    app_id: u32,
+    source: &ArtworkSource,
+) -> Result<(), DeployError> {
+    let Some((data, ext)) = fetch(http, source).await? else {
+        return Ok(());
+    };
+    let sftp = session.sftp().await.map_err(ssh_err)?;
+    let grid = layout.grid_dir();
+    sftp.ensure_dir(&grid).await.map_err(ssh_err)?;
+    let icon_path = format!("{grid}/{app_id}_icon.{ext}");
+    sftp.write(&icon_path, &data).await.map_err(ssh_err)?;
+    ssh_steam::patch_icon(&sftp, layout, app_id, &icon_path).await
+}
+
+/// Loads artwork bytes and their file extension, `None` if the slot is empty.
+async fn fetch(http: &reqwest::Client, source: &ArtworkSource) -> Result<Option<(Vec<u8>, &'static str)>, DeployError> {
+    match source {
+        ArtworkSource::None => Ok(None),
+        ArtworkSource::Local(path) => {
+            let data = tokio::fs::read(path).await?;
+            Ok(Some((data, image_ext(path))))
+        }
+        ArtworkSource::Remote(url) => {
+            let resp = http
+                .get(url)
+                .send()
+                .await
+                .and_then(|r| r.error_for_status())
+                .map_err(|e| DeployError::Artwork(format!("failed to download artwork: {e}")))?;
+            let data = resp
+                .bytes()
+                .await
+                .map_err(|e| DeployError::Artwork(format!("failed to read artwork: {e}")))?;
+            Ok(Some((data.to_vec(), image_ext(url))))
+        }
+    }
+}
+
 
 /// The game name becomes a directory: no separators, no dot-only names.
 fn safe_dir_name(name: &str) -> Result<&str, DeployError> {

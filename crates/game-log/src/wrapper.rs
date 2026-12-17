@@ -14,6 +14,7 @@ use capydeploy_steam::CefClient;
 use tokio::sync::Mutex;
 
 use crate::WRAPPER_SCRIPT;
+use crate::launch::{inject_wrapper, strip_wrapper};
 
 /// Manages game log wrapper scripts and their Steam launch option injection.
 pub struct WrapperManager {
@@ -78,10 +79,12 @@ impl WrapperManager {
     ) -> Result<SetGameLogWrapperResponse, String> {
         let script_path = self.ensure_script_installed().await?;
 
+        let client = CefClient::new();
+        let script = script_path.display().to_string();
         if enabled {
-            inject_wrapper(app_id, &script_path).await?;
+            inject_wrapper(&client, app_id, &script).await?;
         } else {
-            strip_wrapper(app_id, &script_path).await?;
+            strip_wrapper(&client, app_id, &script).await?;
         }
 
         let mut state = self.inner.lock().await;
@@ -111,87 +114,6 @@ impl WrapperManager {
     }
 }
 
-/// Builds the wrapper prefix for launch options.
-fn wrapper_prefix(script_path: &std::path::Path, app_id: u32) -> String {
-    format!("{} {} ", script_path.display(), app_id)
-}
-
-/// Injects the wrapper script into Steam launch options via CEF.
-async fn inject_wrapper(app_id: u32, script_path: &std::path::Path) -> Result<(), String> {
-    let client = CefClient::new();
-    let prefix = wrapper_prefix(script_path, app_id);
-
-    // Read current launch options.
-    let current = read_launch_options(&client, app_id).await?;
-
-    // Check if wrapper is already injected.
-    if current.contains(&prefix) {
-        tracing::debug!(app_id, "wrapper already present in launch options");
-        return Ok(());
-    }
-
-    // Prepend wrapper to existing options, preserving %command%.
-    let new_options = if current.is_empty() {
-        format!("{prefix}%command%")
-    } else {
-        format!("{prefix}{current}")
-    };
-
-    set_launch_options(&client, app_id, &new_options).await?;
-    tracing::debug!(app_id, options = %new_options, "wrapper injected");
-
-    Ok(())
-}
-
-/// Strips the wrapper script from Steam launch options via CEF.
-async fn strip_wrapper(app_id: u32, script_path: &std::path::Path) -> Result<(), String> {
-    let client = CefClient::new();
-    let prefix = wrapper_prefix(script_path, app_id);
-
-    let current = read_launch_options(&client, app_id).await?;
-
-    if !current.contains(&prefix) {
-        tracing::debug!(app_id, "wrapper not present in launch options");
-        return Ok(());
-    }
-
-    let new_options = current.replace(&prefix, "");
-    set_launch_options(&client, app_id, &new_options).await?;
-    tracing::debug!(app_id, options = %new_options, "wrapper stripped");
-
-    Ok(())
-}
-
-/// Reads current launch options for an app via CEF.
-async fn read_launch_options(client: &CefClient, app_id: u32) -> Result<String, String> {
-    let js = format!(
-        r#"(async () => {{
-            const details = await SteamClient.Apps.GetLaunchOptionsForApp({app_id});
-            return details || "";
-        }})()"#
-    );
-
-    let result = client
-        .evaluate(&js)
-        .await
-        .map_err(|e| format!("failed to read launch options for {app_id}: {e}"))?;
-
-    Ok(result.as_str().unwrap_or("").to_string())
-}
-
-/// Sets launch options for an app via CEF.
-async fn set_launch_options(client: &CefClient, app_id: u32, options: &str) -> Result<(), String> {
-    let escaped = serde_json::to_string(options).unwrap_or_else(|_| "\"\"".to_string());
-    let js = format!("SteamClient.Apps.SetShortcutLaunchOptions({app_id}, {escaped})");
-
-    client
-        .evaluate_void(&js)
-        .await
-        .map_err(|e| format!("failed to set launch options for {app_id}: {e}"))?;
-
-    Ok(())
-}
-
 /// Returns the log directory path.
 pub fn log_dir() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
@@ -211,8 +133,7 @@ mod tests {
 
     #[test]
     fn wrapper_prefix_format() {
-        let path = std::path::Path::new("/opt/capydeploy/capydeploy-game-wrapper.sh");
-        let prefix = wrapper_prefix(path, 12345);
+        let prefix = crate::launch::wrapper_prefix("/opt/capydeploy/capydeploy-game-wrapper.sh", 12345);
         assert_eq!(prefix, "/opt/capydeploy/capydeploy-game-wrapper.sh 12345 ");
     }
 

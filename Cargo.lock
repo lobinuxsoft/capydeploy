@@ -507,6 +507,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "capydeploy-data-channel",
+ "capydeploy-game-log",
  "capydeploy-hub-ssh",
  "capydeploy-protocol",
  "capydeploy-steam",

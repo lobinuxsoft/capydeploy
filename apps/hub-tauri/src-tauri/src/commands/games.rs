@@ -103,7 +103,18 @@ pub async fn update_game_artwork(
     icon: String,
     _game_id: i32,
 ) -> Result<(), String> {
-    reject_ssh(&state, "changing artwork").await?;
+    if let Ok(active) = crate::commands::ssh::active(&state).await {
+        let art = capydeploy_hub_deploy::ArtworkAssignment {
+            grid: artwork_source(&grid),
+            banner: capydeploy_hub_deploy::ArtworkSource::None,
+            hero: artwork_source(&hero),
+            logo: artwork_source(&logo),
+            icon: artwork_source(&icon),
+        };
+        return capydeploy_hub_deploy::ssh_update_artwork(&active.session, app_id, &art)
+            .await
+            .map_err(|e| e.to_string());
+    }
     let connected = state
         .connection_mgr
         .get_connected()
@@ -150,11 +161,18 @@ pub async fn get_agent_install_path(state: State<'_, HubState>) -> Result<String
 
 #[tauri::command]
 pub async fn set_game_log_wrapper(
+    app: tauri::AppHandle,
     state: State<'_, HubState>,
     app_id: u32,
     enabled: bool,
 ) -> Result<(), String> {
-    reject_ssh(&state, "the game log wrapper").await?;
+    if let Ok(active) = crate::commands::ssh::active(&state).await {
+        capydeploy_hub_deploy::ssh_set_wrapper(&active.session, app_id, enabled)
+            .await
+            .map_err(|e| e.to_string())?;
+        crate::ssh_streams::set_game_log(&app, &active.streams, &active.session, app_id, enabled).await;
+        return Ok(());
+    }
     let connected = state
         .connection_mgr
         .get_connected()
@@ -173,10 +191,14 @@ pub async fn set_game_log_wrapper(
     Ok(())
 }
 
-/// Agent-only features fail loudly over SSH instead of hitting a missing agent.
-async fn reject_ssh(state: &HubState, feature: &str) -> Result<(), String> {
-    if crate::commands::ssh::active(state).await.is_ok() {
-        return Err(format!("{feature} is not available over SSH yet"));
+/// The frontend's artwork strings: `file://` paths, http(s) URLs, or empty.
+fn artwork_source(src: &str) -> capydeploy_hub_deploy::ArtworkSource {
+    use capydeploy_hub_deploy::ArtworkSource;
+    if let Some(path) = src.strip_prefix("file://") {
+        ArtworkSource::Local(path.to_owned())
+    } else if src.starts_with("http://") || src.starts_with("https://") {
+        ArtworkSource::Remote(src.to_owned())
+    } else {
+        ArtworkSource::None
     }
-    Ok(())
 }
