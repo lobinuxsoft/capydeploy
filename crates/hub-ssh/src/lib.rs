@@ -1,7 +1,10 @@
 //! Agentless SSH transport for the Hub: SFTP for files, an SSH tunnel to
 //! Steam's loopback CEF debugger for shortcuts and artwork.
 
-#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+#![cfg_attr(
+    not(test),
+    deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
+)]
 
 mod browse;
 mod error;

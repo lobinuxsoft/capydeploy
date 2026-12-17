@@ -149,11 +149,17 @@ async fn upload_over_ssh(
     );
     let result = deploy.deploy(&config, &tx).await;
     if result.is_ok() {
-        capydeploy_hub_deploy::ssh_notify(&active.session, &format!("Installed {}", config.setup.name)).await;
+        capydeploy_hub_deploy::ssh_notify(
+            &active.session,
+            &format!("Installed {}", config.setup.name),
+        )
+        .await;
     }
 
     let terminal = match &result {
-        Ok(_) => capydeploy_hub_deploy::DeployEvent::Completed { agent_id: device_id.clone() },
+        Ok(_) => capydeploy_hub_deploy::DeployEvent::Completed {
+            agent_id: device_id.clone(),
+        },
         Err(e) => capydeploy_hub_deploy::DeployEvent::Failed {
             agent_id: device_id.clone(),
             error: e.to_string(),

@@ -18,14 +18,20 @@ const SCRIPT_NAME: &str = "capydeploy-game-wrapper.sh";
 const MAX_LINE_CHARS: usize = 4096;
 
 /// Installs the wrapper script and adds or removes it from the game's launch options.
-pub async fn set_wrapper(session: &SshSession, app_id: u32, enabled: bool) -> Result<(), DeployError> {
+pub async fn set_wrapper(
+    session: &SshSession,
+    app_id: u32,
+    enabled: bool,
+) -> Result<(), DeployError> {
     let ready = connect_steam(session).await?;
     let dir = format!("{}/.local/share/{LOG_DIR_NAME}", ready.layout.home);
     let script = format!("{dir}/{SCRIPT_NAME}");
     let sftp = session.sftp().await.map_err(ssh_err)?;
     sftp.ensure_dir(&dir).await.map_err(ssh_err)?;
     // Rewritten every time so the device always runs this Hub's version.
-    sftp.write(&script, WRAPPER_SCRIPT.as_bytes()).await.map_err(ssh_err)?;
+    sftp.write(&script, WRAPPER_SCRIPT.as_bytes())
+        .await
+        .map_err(ssh_err)?;
     session.make_executable(&script).await.map_err(ssh_err)?;
 
     let cef = CefClient::with_endpoint(ready.tunnel.local_addr().to_string());

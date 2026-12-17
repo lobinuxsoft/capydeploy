@@ -142,13 +142,17 @@ fn put_cstr(out: &mut Vec<u8>, s: &[u8]) {
 }
 
 fn take_u8(data: &[u8], pos: &mut usize) -> Result<u8, SteamError> {
-    let b = *data.get(*pos).ok_or_else(|| invalid("unexpected end of data"))?;
+    let b = *data
+        .get(*pos)
+        .ok_or_else(|| invalid("unexpected end of data"))?;
     *pos += 1;
     Ok(b)
 }
 
 fn take_array<const N: usize>(data: &[u8], pos: &mut usize) -> Result<[u8; N], SteamError> {
-    let end = pos.checked_add(N).ok_or_else(|| invalid("offset overflow"))?;
+    let end = pos
+        .checked_add(N)
+        .ok_or_else(|| invalid("offset overflow"))?;
     let bytes = data
         .get(*pos..end)
         .ok_or_else(|| invalid("unexpected end of data"))?;
@@ -159,7 +163,9 @@ fn take_array<const N: usize>(data: &[u8], pos: &mut usize) -> Result<[u8; N], S
 }
 
 fn take_cstr(data: &[u8], pos: &mut usize) -> Result<Vec<u8>, SteamError> {
-    let rest = data.get(*pos..).ok_or_else(|| invalid("unexpected end of data"))?;
+    let rest = data
+        .get(*pos..)
+        .ok_or_else(|| invalid("unexpected end of data"))?;
     let len = rest
         .iter()
         .position(|b| *b == 0)
@@ -212,8 +218,14 @@ mod tests {
         let Some((_, VdfValue::Map(entry))) = sc.first() else {
             panic!("no entry");
         };
-        assert_eq!(get(entry, "icon"), Some(&VdfValue::Str(b"/g/1_icon.png".to_vec())));
-        assert_eq!(get(entry, "sortas"), Some(&VdfValue::Str(b"Zelda".to_vec())));
+        assert_eq!(
+            get(entry, "icon"),
+            Some(&VdfValue::Str(b"/g/1_icon.png".to_vec()))
+        );
+        assert_eq!(
+            get(entry, "sortas"),
+            Some(&VdfValue::Str(b"Zelda".to_vec()))
+        );
     }
 
     #[test]
@@ -222,7 +234,9 @@ mod tests {
         assert!(parse_tree(&[TYPE_STRING, b'k']).is_err());
         assert!(parse_tree(&[0x42, b'k', 0]).is_err());
         assert!(parse_tree(&[TYPE_INT32, b'k', 0, 1, 2]).is_err());
-        let deep: Vec<u8> = std::iter::repeat_n([TYPE_MAP, b'k', 0], 64).flatten().collect();
+        let deep: Vec<u8> = std::iter::repeat_n([TYPE_MAP, b'k', 0], 64)
+            .flatten()
+            .collect();
         assert!(parse_tree(&deep).is_err());
     }
 }

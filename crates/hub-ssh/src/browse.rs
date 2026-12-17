@@ -6,7 +6,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_util::sync::CancellationToken;
 
 use crate::exec::sh_quote;
-use crate::{SshError, SshSession, Sftp};
+use crate::{Sftp, SshError, SshSession};
 
 /// Transfer buffer size.
 const CHUNK: usize = 256 * 1024;
@@ -35,7 +35,11 @@ impl Sftp {
         let mut truncated = false;
         for e in self.inner.read_dir(dir.to_owned()).await? {
             let name = e.file_name();
-            if name == "." || name == ".." || name.contains('/') || (!show_hidden && name.starts_with('.')) {
+            if name == "."
+                || name == ".."
+                || name.contains('/')
+                || (!show_hidden && name.starts_with('.'))
+            {
                 continue;
             }
             if entries.len() >= max {
@@ -47,7 +51,11 @@ impl Sftp {
                 path: format!("{base}/{name}"),
                 name,
                 is_dir: meta.is_dir(),
-                size: if meta.is_dir() { 0 } else { meta.size.unwrap_or(0) },
+                size: if meta.is_dir() {
+                    0
+                } else {
+                    meta.size.unwrap_or(0)
+                },
                 mod_time: meta.mtime.unwrap_or(0),
                 is_symlink: meta.is_symlink(),
             });
@@ -75,7 +83,12 @@ impl Sftp {
 
     /// Size of a remote file.
     pub async fn size(&self, path: &str) -> Result<u64, SshError> {
-        Ok(self.inner.metadata(path.to_owned()).await?.size.unwrap_or(0))
+        Ok(self
+            .inner
+            .metadata(path.to_owned())
+            .await?
+            .size
+            .unwrap_or(0))
     }
 
     /// Copies a remote file to `local`, reporting bytes copied so far.
@@ -114,10 +127,14 @@ impl SshSession {
     /// Deletes a file or a directory tree. Refuses `/` and relative paths.
     pub async fn remove_path(&self, path: &str) -> Result<(), SshError> {
         let trimmed = path.trim_end_matches('/');
-        if !trimmed.starts_with('/') || trimmed.split('/').any(|p| p == "..") || trimmed.matches('/').count() < 2 {
+        if !trimmed.starts_with('/')
+            || trimmed.split('/').any(|p| p == "..")
+            || trimmed.matches('/').count() < 2
+        {
             return Err(SshError::Invalid(format!("refusing to delete {path}")));
         }
-        self.exec_ok(&format!("rm -rf -- {}", sh_quote(trimmed))).await?;
+        self.exec_ok(&format!("rm -rf -- {}", sh_quote(trimmed)))
+            .await?;
         Ok(())
     }
 }

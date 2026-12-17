@@ -10,11 +10,11 @@ mod tailer;
 #[cfg(target_os = "linux")]
 mod wrapper;
 
+pub use launch::{inject_wrapper, strip_wrapper};
 #[cfg(target_os = "linux")]
 pub use tailer::{LogTailer, find_latest_log};
 #[cfg(target_os = "linux")]
 pub use wrapper::{WrapperManager, log_dir, log_file_pattern};
-pub use launch::{inject_wrapper, strip_wrapper};
 
 /// The embedded wrapper script content.
 pub const WRAPPER_SCRIPT: &str = include_str!("wrapper.sh");

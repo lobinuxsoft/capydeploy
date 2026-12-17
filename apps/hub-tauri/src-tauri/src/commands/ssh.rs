@@ -16,9 +16,13 @@ use crate::state::{ActiveSsh, HubState};
 pub enum SshConnectDto {
     Connected,
     /// First contact: show the fingerprint and ask the user to confirm it.
-    UnknownHost { fingerprint: String },
+    UnknownHost {
+        fingerprint: String,
+    },
     /// The key changed since it was trusted: refuse and warn.
-    HostKeyChanged { fingerprint: String },
+    HostKeyChanged {
+        fingerprint: String,
+    },
 }
 
 /// Currently selected SSH device, if any.
@@ -178,11 +182,23 @@ async fn open(
     let hub_name = state.config.lock().await.name.clone();
     let notifier = session.clone();
     tokio::spawn(async move {
-        capydeploy_hub_deploy::ssh_notify(&notifier, &format!("Connected from {hub_name} over SSH")).await;
+        capydeploy_hub_deploy::ssh_notify(
+            &notifier,
+            &format!("Connected from {hub_name} over SSH"),
+        )
+        .await;
     });
     let streams = crate::ssh_streams::spawn(app.clone(), device.id.clone(), session.clone()).await;
-    tokio::spawn(start_steam(app.clone(), session.clone(), Arc::clone(&streams.console)));
-    let active = ActiveSsh { device, session, streams };
+    tokio::spawn(start_steam(
+        app.clone(),
+        session.clone(),
+        Arc::clone(&streams.console),
+    ));
+    let active = ActiveSsh {
+        device,
+        session,
+        streams,
+    };
     if let Some(previous) = state.ssh.lock().await.replace(active) {
         previous.close().await;
     }
@@ -200,7 +216,10 @@ async fn start_steam(
         Ok(false) => return,
         Ok(true) => {
             console.start().await;
-            let _ = app.emit("consolelog:status", crate::ssh_streams::console_status(&console, true));
+            let _ = app.emit(
+                "consolelog:status",
+                crate::ssh_streams::console_status(&console, true),
+            );
         }
         Err(e) => tracing::warn!("failed to start Steam on the SSH device: {e}"),
     }

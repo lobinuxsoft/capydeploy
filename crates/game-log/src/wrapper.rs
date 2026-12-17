@@ -133,7 +133,8 @@ mod tests {
 
     #[test]
     fn wrapper_prefix_format() {
-        let prefix = crate::launch::wrapper_prefix("/opt/capydeploy/capydeploy-game-wrapper.sh", 12345);
+        let prefix =
+            crate::launch::wrapper_prefix("/opt/capydeploy/capydeploy-game-wrapper.sh", 12345);
         assert_eq!(prefix, "/opt/capydeploy/capydeploy-game-wrapper.sh 12345 ");
     }
 

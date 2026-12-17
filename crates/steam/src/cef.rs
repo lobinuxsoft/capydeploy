@@ -150,7 +150,10 @@ impl CefClient {
     pub async fn js_context_ws_url(&self) -> Result<String, SteamError> {
         let tabs = self.get_tabs().await?;
         let tab = Self::find_js_context(&tabs)?;
-        Ok(rewrite_ws_host(&tab.web_socket_debugger_url, &self.endpoint))
+        Ok(rewrite_ws_host(
+            &tab.web_socket_debugger_url,
+            &self.endpoint,
+        ))
     }
 
     /// Evaluates JS and ignores the return value (for void operations).
@@ -256,7 +259,11 @@ impl CefClient {
     }
 
     /// Sets launch options the way the Decky plugin does (`SetAppLaunchOptions`).
-    pub async fn set_app_launch_options(&self, app_id: u32, options: &str) -> Result<(), SteamError> {
+    pub async fn set_app_launch_options(
+        &self,
+        app_id: u32,
+        options: &str,
+    ) -> Result<(), SteamError> {
         let js = format!(
             "SteamClient.Apps.SetAppLaunchOptions({app_id}, {})",
             js_string(options),

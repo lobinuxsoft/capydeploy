@@ -55,7 +55,10 @@ pub async fn stream_telemetry(
     cancel: &CancellationToken,
     mut send: impl FnMut(TelemetryData),
 ) -> Result<(), DeployError> {
-    let command = format!("sh -c {} sh {TELEMETRY_INTERVAL}", capydeploy_hub_ssh::sh_quote(SCRIPT));
+    let command = format!(
+        "sh -c {} sh {TELEMETRY_INTERVAL}",
+        capydeploy_hub_ssh::sh_quote(SCRIPT)
+    );
     let mut sample = Sample::default();
     let mut cpu_delta = CpuDelta::default();
     session
@@ -143,7 +146,10 @@ fn micro(v: &str) -> f64 {
 
 /// Mean of per-core kHz values, in MHz (truncated, like the Agent).
 fn avg_mhz(v: &str) -> f64 {
-    let khz: Vec<u64> = v.split_whitespace().filter_map(|f| f.parse().ok()).collect();
+    let khz: Vec<u64> = v
+        .split_whitespace()
+        .filter_map(|f| f.parse().ok())
+        .collect();
     match u64::try_from(khz.len()) {
         Ok(n) if n > 0 => (khz.iter().fold(0u64, |a, k| a.saturating_add(*k)) / n / 1000) as f64,
         _ => -1.0,

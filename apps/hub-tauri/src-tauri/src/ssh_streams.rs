@@ -39,8 +39,16 @@ pub async fn spawn(app: AppHandle, device_id: String, session: SshSession) -> Ss
     // Without a tunnel the collector exists (for filter commands) but never starts.
     let console = match session.forward(CEF_PORT).await {
         Ok(tunnel) => {
-            let console = Arc::new(ConsoleCollector::with_endpoint(send, tunnel.local_addr().to_string()));
-            tokio::spawn(console_log(app.clone(), tunnel, Arc::clone(&console), cancel.clone()));
+            let console = Arc::new(ConsoleCollector::with_endpoint(
+                send,
+                tunnel.local_addr().to_string(),
+            ));
+            tokio::spawn(console_log(
+                app.clone(),
+                tunnel,
+                Arc::clone(&console),
+                cancel.clone(),
+            ));
             console
         }
         Err(e) => {
@@ -49,7 +57,11 @@ pub async fn spawn(app: AppHandle, device_id: String, session: SshSession) -> Ss
         }
     };
     tokio::spawn(telemetry(app, device_id, session, cancel.clone()));
-    SshStreams { cancel, console, game_logs: Arc::default() }
+    SshStreams {
+        cancel,
+        console,
+        game_logs: Arc::default(),
+    }
 }
 
 /// Status the frontend shows for an SSH console stream.
@@ -74,9 +86,20 @@ async fn console_log(
     drop(tunnel);
 }
 
-async fn telemetry(app: AppHandle, device_id: String, session: SshSession, cancel: CancellationToken) {
+async fn telemetry(
+    app: AppHandle,
+    device_id: String,
+    session: SshSession,
+    cancel: CancellationToken,
+) {
     let interval = i32::try_from(capydeploy_hub_deploy::TELEMETRY_INTERVAL).unwrap_or(2);
-    let _ = app.emit("telemetry:status", TelemetryStatusEvent { enabled: true, interval });
+    let _ = app.emit(
+        "telemetry:status",
+        TelemetryStatusEvent {
+            enabled: true,
+            interval,
+        },
+    );
 
     // The parser callback is sync; samples cross to async land through a channel.
     let (tx, mut rx) = tokio::sync::mpsc::channel::<serde_json::Value>(8);
@@ -86,7 +109,11 @@ async fn telemetry(app: AppHandle, device_id: String, session: SshSession, cance
         tokio::spawn(async move {
             while let Some(data) = rx.recv().await {
                 let state = app.state::<HubState>();
-                state.telemetry_hub.lock().await.process_data(&device_id, &data);
+                state
+                    .telemetry_hub
+                    .lock()
+                    .await
+                    .process_data(&device_id, &data);
                 let _ = app.emit("telemetry:data", &data);
             }
         })
@@ -101,7 +128,11 @@ async fn telemetry(app: AppHandle, device_id: String, session: SshSession, cance
     drop(tx);
     let _ = forward.await;
 
-    app.state::<HubState>().telemetry_hub.lock().await.remove_agent(&device_id);
+    app.state::<HubState>()
+        .telemetry_hub
+        .lock()
+        .await
+        .remove_agent(&device_id);
     // A cancelled stream belongs to a closed connection: the frontend already
     // reset, and a late "disabled" could land after a reconnect's "enabled".
     if cancel.is_cancelled() {
@@ -110,11 +141,23 @@ async fn telemetry(app: AppHandle, device_id: String, session: SshSession, cance
     if let Err(e) = result {
         tracing::warn!("SSH telemetry stopped: {e}");
     }
-    let _ = app.emit("telemetry:status", TelemetryStatusEvent { enabled: false, interval });
+    let _ = app.emit(
+        "telemetry:status",
+        TelemetryStatusEvent {
+            enabled: false,
+            interval,
+        },
+    );
 }
 
 /// Starts or stops following a game's log, and reports the enabled set.
-pub async fn set_game_log(app: &AppHandle, streams: &SshStreams, session: &SshSession, app_id: u32, enabled: bool) {
+pub async fn set_game_log(
+    app: &AppHandle,
+    streams: &SshStreams,
+    session: &SshSession,
+    app_id: u32,
+    enabled: bool,
+) {
     let mut tails = streams.game_logs.lock().await;
     if let Some(previous) = tails.remove(&app_id) {
         previous.cancel();
@@ -140,7 +183,13 @@ async fn game_log(app: AppHandle, session: SshSession, app_id: u32, cancel: Canc
             {
                 entries.push(next);
             }
-            let _ = emitter.emit("consolelog:data", &ConsoleLogBatch { entries, dropped: 0 });
+            let _ = emitter.emit(
+                "consolelog:data",
+                &ConsoleLogBatch {
+                    entries,
+                    dropped: 0,
+                },
+            );
         }
     });
     let result = capydeploy_hub_deploy::ssh_tail_game_log(&session, app_id, &cancel, |entry| {

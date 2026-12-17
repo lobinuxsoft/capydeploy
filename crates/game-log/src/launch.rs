@@ -9,7 +9,11 @@ pub(crate) fn wrapper_prefix(script_path: &str, app_id: u32) -> String {
 }
 
 /// Injects the wrapper script into Steam launch options via `client`.
-pub async fn inject_wrapper(client: &CefClient, app_id: u32, script_path: &str) -> Result<(), String> {
+pub async fn inject_wrapper(
+    client: &CefClient,
+    app_id: u32,
+    script_path: &str,
+) -> Result<(), String> {
     let prefix = wrapper_prefix(script_path, app_id);
 
     // Read current launch options.
@@ -35,7 +39,11 @@ pub async fn inject_wrapper(client: &CefClient, app_id: u32, script_path: &str) 
 }
 
 /// Strips the wrapper script from Steam launch options via `client`.
-pub async fn strip_wrapper(client: &CefClient, app_id: u32, script_path: &str) -> Result<(), String> {
+pub async fn strip_wrapper(
+    client: &CefClient,
+    app_id: u32,
+    script_path: &str,
+) -> Result<(), String> {
     let prefix = wrapper_prefix(script_path, app_id);
 
     let current = read_launch_options(client, app_id).await?;

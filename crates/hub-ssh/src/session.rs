@@ -107,7 +107,13 @@ impl SshSession {
         passphrase: Option<&str>,
         fingerprint: &str,
     ) -> Result<Self, SshError> {
-        Self::open(target, known_hosts, passphrase, Some(fingerprint.to_owned())).await
+        Self::open(
+            target,
+            known_hosts,
+            passphrase,
+            Some(fingerprint.to_owned()),
+        )
+        .await
     }
 
     async fn open(

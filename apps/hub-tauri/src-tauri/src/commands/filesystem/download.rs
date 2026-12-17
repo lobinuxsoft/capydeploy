@@ -219,7 +219,14 @@ async fn download_single_file(
     if let Some(session) = ssh::session(state).await {
         return ssh::Remote::open(&session)
             .await?
-            .download(app, remote_path, local_file, base_transferred, total_bytes, cancel)
+            .download(
+                app,
+                remote_path,
+                local_file,
+                base_transferred,
+                total_bytes,
+                cancel,
+            )
             .await;
     }
 

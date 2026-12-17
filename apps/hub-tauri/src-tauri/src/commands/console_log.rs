@@ -31,7 +31,12 @@ pub async fn set_console_log_enabled(
     state: State<'_, HubState>,
     enabled: bool,
 ) -> Result<(), String> {
-    let ssh_console = state.ssh.lock().await.as_ref().map(|a| std::sync::Arc::clone(&a.streams.console));
+    let ssh_console = state
+        .ssh
+        .lock()
+        .await
+        .as_ref()
+        .map(|a| std::sync::Arc::clone(&a.streams.console));
     if let Some(console) = ssh_console {
         if enabled {
             console.start().await;

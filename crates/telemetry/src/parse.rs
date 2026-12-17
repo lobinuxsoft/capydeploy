@@ -61,7 +61,9 @@ pub fn cpu_times(stat: &str) -> (u64, u64) {
         .filter_map(|f| f.parse().ok())
         .collect();
     match fields.get(3) {
-        Some(idle) if fields.len() >= 4 => (*idle, fields.iter().fold(0u64, |a, v| a.saturating_add(*v))),
+        Some(idle) if fields.len() >= 4 => {
+            (*idle, fields.iter().fold(0u64, |a, v| a.saturating_add(*v)))
+        }
         _ => (0, 0),
     }
 }
@@ -93,7 +95,11 @@ pub fn mem_info(text: &str) -> (i64, i64, i64, i64) {
         let Some((key, rest)) = line.split_once(':') else {
             continue;
         };
-        let Some(kb) = rest.split_whitespace().next().and_then(|v| v.parse::<i64>().ok()) else {
+        let Some(kb) = rest
+            .split_whitespace()
+            .next()
+            .and_then(|v| v.parse::<i64>().ok())
+        else {
             continue;
         };
         let bytes = kb.saturating_mul(1024);
@@ -119,11 +125,16 @@ pub fn assemble(
     let cpu_usage = if cpu_delta.primed && total > cpu_delta.prev_total {
         let d_total = total - cpu_delta.prev_total;
         let d_idle = idle.saturating_sub(cpu_delta.prev_idle);
-        ((1.0 - d_idle as f64 / d_total as f64) * 1000.0).floor() / 10.0
+        let pct = (1.0 - d_idle as f64 / d_total as f64) * 100.0;
+        (pct * 10.0).floor() / 10.0 // The Agent's rounding, kept as-is.
     } else {
         -1.0
     };
-    *cpu_delta = CpuDelta { prev_idle: idle, prev_total: total, primed: true };
+    *cpu_delta = CpuDelta {
+        prev_idle: idle,
+        prev_total: total,
+        primed: true,
+    };
 
     let cpu = (cpu_usage >= 0.0 || r.cpu_temp >= 0.0 || r.cpu_freq >= 0.0).then_some(CpuMetrics {
         usage_percent: cpu_usage,
@@ -131,20 +142,22 @@ pub fn assemble(
         freq_m_hz: r.cpu_freq,
     });
 
-    let gpu = (r.gpu_usage >= 0.0 || r.gpu_temp >= 0.0 || r.gpu_freq >= 0.0).then_some(GpuMetrics {
-        usage_percent: r.gpu_usage,
-        temp_celsius: r.gpu_temp,
-        freq_m_hz: r.gpu_freq,
-        mem_freq_m_hz: r.gpu_mem_freq.max(0.0),
-        vram_used_bytes: r.vram.0.max(0),
-        vram_total_bytes: r.vram.1.max(0),
-    });
+    let gpu =
+        (r.gpu_usage >= 0.0 || r.gpu_temp >= 0.0 || r.gpu_freq >= 0.0).then_some(GpuMetrics {
+            usage_percent: r.gpu_usage,
+            temp_celsius: r.gpu_temp,
+            freq_m_hz: r.gpu_freq,
+            mem_freq_m_hz: r.gpu_mem_freq.max(0.0),
+            vram_used_bytes: r.vram.0.max(0),
+            vram_total_bytes: r.vram.1.max(0),
+        });
 
     let (mem_total, mem_avail, swap_total, swap_free) = r.mem;
     let memory = (mem_total > 0).then(|| MemoryMetrics {
         total_bytes: mem_total,
         available_bytes: mem_avail,
-        usage_percent: ((mem_total - mem_avail) as f64 / mem_total as f64 * 1000.0).floor() / 10.0,
+        usage_percent: ((mem_total - mem_avail) as f64 / mem_total as f64 * 100.0 * 10.0).floor()
+            / 10.0,
         swap_total_bytes: swap_total.max(0),
         swap_free_bytes: swap_free.max(0),
     });
@@ -180,7 +193,10 @@ mod tests {
 
     #[test]
     fn dpm_prefers_the_active_line() {
-        assert_eq!(dpm_freq("0: 400Mhz\n1: 1000Mhz *\n2: 2500Mhz\n"), Some(1000.0));
+        assert_eq!(
+            dpm_freq("0: 400Mhz\n1: 1000Mhz *\n2: 2500Mhz\n"),
+            Some(1000.0)
+        );
         assert_eq!(dpm_freq("0: 400Mhz\n2: 2500Mhz\n"), Some(2500.0));
         assert_eq!(dpm_freq("garbage"), None);
     }
@@ -188,9 +204,22 @@ mod tests {
     #[test]
     fn cpu_usage_needs_two_samples() {
         let mut delta = CpuDelta::default();
-        let mut r = Reading { cpu_times: cpu_times("cpu  10 0 10 80 0\n"), ..Reading::default() };
-        assert_eq!(assemble(&r, &mut delta, None, 0).cpu.map(|c| c.usage_percent), None);
-        r.cpu_times = cpu_times("cpu  20 0 20 160 0\n");
-        assert_eq!(assemble(&r, &mut delta, None, 0).cpu.map(|c| c.usage_percent), Some(20.0));
+        let mut r = Reading {
+            cpu_times: cpu_times("cpu  0 0 0 100 0\n"),
+            ..Reading::default()
+        };
+        assert_eq!(
+            assemble(&r, &mut delta, None, 0)
+                .cpu
+                .map(|c| c.usage_percent),
+            None
+        );
+        r.cpu_times = cpu_times("cpu  50 0 0 150 0\n");
+        assert_eq!(
+            assemble(&r, &mut delta, None, 0)
+                .cpu
+                .map(|c| c.usage_percent),
+            Some(50.0)
+        );
     }
 }

@@ -93,7 +93,10 @@ impl Sftp {
         dst.seek(std::io::SeekFrom::Start(offset)).await?;
 
         let mut src = tokio::fs::File::open(&item.local).await.map_err(|e| {
-            SshError::Io(std::io::Error::new(e.kind(), format!("failed to open source file: {e}")))
+            SshError::Io(std::io::Error::new(
+                e.kind(),
+                format!("failed to open source file: {e}"),
+            ))
         })?;
         src.seek(std::io::SeekFrom::Start(offset)).await?;
 
@@ -149,7 +152,9 @@ impl Sftp {
     pub async fn read(&self, path: &str, max: u64) -> Result<Vec<u8>, SshError> {
         let size = self.remote_size(path).await;
         if size > max {
-            return Err(SshError::Invalid(format!("remote file too large ({size} bytes)")));
+            return Err(SshError::Invalid(format!(
+                "remote file too large ({size} bytes)"
+            )));
         }
         Ok(self.inner.read(path.to_owned()).await?)
     }
@@ -159,7 +164,11 @@ impl Sftp {
     pub async fn write_atomic(&self, path: &str, data: &[u8]) -> Result<(), SshError> {
         let tmp = format!("{path}.capydeploy.tmp");
         self.inner.write(tmp.clone(), data).await?;
-        if !self.inner.posix_rename(tmp.clone(), path.to_owned()).await? {
+        if !self
+            .inner
+            .posix_rename(tmp.clone(), path.to_owned())
+            .await?
+        {
             // Plain SFTP rename refuses to overwrite.
             let _ = self.inner.remove_file(path.to_owned()).await;
             self.inner.rename(tmp, path.to_owned()).await?;
@@ -190,7 +199,9 @@ fn clean_relative(relative: &str) -> Result<String, SshError> {
         .filter(|p| !p.is_empty() && *p != ".")
         .collect();
     if parts.is_empty() || parts.contains(&"..") {
-        return Err(SshError::Invalid(format!("unsafe relative path: {relative}")));
+        return Err(SshError::Invalid(format!(
+            "unsafe relative path: {relative}"
+        )));
     }
     Ok(parts.join("/"))
 }

@@ -43,7 +43,10 @@ pub async fn fs_rename(
     new_path: String,
 ) -> Result<(), String> {
     if let Some(session) = ssh::session(&state).await {
-        return ssh::Remote::open(&session).await?.rename(&old_path, &new_path).await;
+        return ssh::Remote::open(&session)
+            .await?
+            .rename(&old_path, &new_path)
+            .await;
     }
     send_and_check(
         &state,

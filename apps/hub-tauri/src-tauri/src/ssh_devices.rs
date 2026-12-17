@@ -54,7 +54,8 @@ impl SshDevice {
             return Err("an SSH private key is required".into());
         }
         let root = self.install_path.trim();
-        if !(root.starts_with('/') || root.starts_with("~/")) || root.split('/').any(|p| p == "..") {
+        if !(root.starts_with('/') || root.starts_with("~/")) || root.split('/').any(|p| p == "..")
+        {
             return Err("install path must be absolute or start with ~/".into());
         }
         Ok(())

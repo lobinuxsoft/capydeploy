@@ -33,7 +33,11 @@ async fn desktop_notify(session: &SshSession, body: &str) -> Result<(), String> 
         "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus notify-send -a CapyDeploy -i document-send CapyDeploy {}",
         sh_quote(body)
     );
-    session.exec_ok(&cmd).await.map(|_| ()).map_err(|e| e.to_string())
+    session
+        .exec_ok(&cmd)
+        .await
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 async fn steam_toast(session: &SshSession, body: &str) -> Result<(), String> {
@@ -60,14 +64,22 @@ async fn steam_toast(session: &SshSession, body: &str) -> Result<(), String> {
 /// The `icon` field is ignored; an unknown id gets the "?" avatar.
 fn steam_id64(account_id: &str) -> Option<u64> {
     const INDIVIDUAL_BASE: u64 = 76_561_197_960_265_728;
-    account_id.parse::<u32>().ok().and_then(|id| INDIVIDUAL_BASE.checked_add(u64::from(id)))
+    account_id
+        .parse::<u32>()
+        .ok()
+        .and_then(|id| INDIVIDUAL_BASE.checked_add(u64::from(id)))
 }
 
 /// `CClientNotificationFriendMessage { tag = 1, steamid = 2, title = 3, body = 4 }`.
 fn friend_message(body: &str, sender: u64) -> Vec<u8> {
     let mut out = Vec::new();
     let sender = sender.to_string();
-    for (field, value) in [(1, "capydeploy"), (2, sender.as_str()), (3, "CapyDeploy"), (4, body)] {
+    for (field, value) in [
+        (1, "capydeploy"),
+        (2, sender.as_str()),
+        (3, "CapyDeploy"),
+        (4, body),
+    ] {
         out.push((field << 3) | 2);
         put_varint(&mut out, value.len() as u64);
         out.extend_from_slice(value.as_bytes());

@@ -38,16 +38,19 @@ impl Remote {
             None => raw.to_owned(),
         };
         let path = path.trim_end_matches('/').to_owned();
-        let inside = |root: &str| {
-            capydeploy_hub_ssh::is_within(root, &path) || (!strict && path == root)
-        };
+        let inside =
+            |root: &str| capydeploy_hub_ssh::is_within(root, &path) || (!strict && path == root);
         if path.split('/').any(|p| p == "..") || !(inside(&self.home) || inside(MEDIA_ROOT)) {
             return Err(format!("path outside the allowed folders: {raw}"));
         }
         Ok(path)
     }
 
-    pub(super) async fn list(&self, raw: &str, show_hidden: bool) -> Result<FsListResponse, String> {
+    pub(super) async fn list(
+        &self,
+        raw: &str,
+        show_hidden: bool,
+    ) -> Result<FsListResponse, String> {
         let path = self.resolve(raw, false)?;
         let (entries, truncated) = self
             .sftp
@@ -92,10 +95,17 @@ impl Remote {
         cancel: &CancellationToken,
     ) -> Result<(), String> {
         let remote = self.resolve(remote, true)?;
-        let total = if total > 0 { total } else { self.size(&remote).await };
+        let total = if total > 0 {
+            total
+        } else {
+            self.size(&remote).await
+        };
         let name = file_name(&remote);
         let mut on_bytes = |n: u64| report(app, "Downloading", &name, base, n, total);
-        let result = self.sftp.download(&remote, local, cancel, &mut on_bytes).await;
+        let result = self
+            .sftp
+            .download(&remote, local, cancel, &mut on_bytes)
+            .await;
         if result.is_err() {
             let _ = std::fs::remove_file(local);
         }
@@ -121,7 +131,9 @@ impl Remote {
         let total = if total > 0 {
             total
         } else {
-            std::fs::metadata(local).map(|m| i64::try_from(m.len()).unwrap_or(i64::MAX)).unwrap_or(0)
+            std::fs::metadata(local)
+                .map(|m| i64::try_from(m.len()).unwrap_or(i64::MAX))
+                .unwrap_or(0)
         };
         let mut on_bytes = |n: u64| report(app, "Uploading", name, base, n, total);
         self.sftp
@@ -148,8 +160,16 @@ pub(super) async fn delete(session: &SshSession, raw: &str) -> Result<(), String
 
 fn report(app: &AppHandle, verb: &str, name: &str, base: i64, bytes: u64, total: i64) {
     let done = base.saturating_add(i64::try_from(bytes).unwrap_or(i64::MAX));
-    let pct = if total > 0 { (done as f64 / total as f64).min(0.99) } else { 0.0 };
-    let status = format!("{verb} {name}... {} / {}", format_bytes(done), format_bytes(total.max(done)));
+    let pct = if total > 0 {
+        (done as f64 / total as f64).min(0.99)
+    } else {
+        0.0
+    };
+    let status = format!(
+        "{verb} {name}... {} / {}",
+        format_bytes(done),
+        format_bytes(total.max(done))
+    );
     emit_progress(app, &status, pct, false, None);
 }
 

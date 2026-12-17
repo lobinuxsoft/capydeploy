@@ -157,6 +157,9 @@ pub async fn delete_game(
     cef.remove_shortcut(app_id).await.map_err(steam_err)?;
 
     let root = ready.layout.expand(install_root);
-    session.remove_within(&root, &game.path).await.map_err(ssh_err)?;
+    session
+        .remove_within(&root, &game.path)
+        .await
+        .map_err(ssh_err)?;
     Ok(game)
 }

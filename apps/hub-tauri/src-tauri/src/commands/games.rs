@@ -170,7 +170,8 @@ pub async fn set_game_log_wrapper(
         capydeploy_hub_deploy::ssh_set_wrapper(&active.session, app_id, enabled)
             .await
             .map_err(|e| e.to_string())?;
-        crate::ssh_streams::set_game_log(&app, &active.streams, &active.session, app_id, enabled).await;
+        crate::ssh_streams::set_game_log(&app, &active.streams, &active.session, app_id, enabled)
+            .await;
         return Ok(());
     }
     let connected = state

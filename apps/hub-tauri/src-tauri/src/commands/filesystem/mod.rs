@@ -114,7 +114,10 @@ pub(super) async fn list_remote(
     show_hidden: bool,
 ) -> Result<FsListResponse, String> {
     if let Some(session) = ssh::session(state).await {
-        return ssh::Remote::open(&session).await?.list(path, show_hidden).await;
+        return ssh::Remote::open(&session)
+            .await?
+            .list(path, show_hidden)
+            .await;
     }
     let req = FsListRequest {
         path: path.to_string(),

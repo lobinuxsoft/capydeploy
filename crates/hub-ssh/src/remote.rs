@@ -75,14 +75,19 @@ impl SshSession {
     /// Starts Steam in the user's graphical session. `systemd-run --user` takes
     /// the session's DISPLAY; a plain SSH child would have none.
     pub async fn start_steam(&self) -> Result<(), SshError> {
-        self.exec_ok("systemd-run --user --collect --quiet steam").await?;
+        self.exec_ok("systemd-run --user --collect --quiet steam")
+            .await?;
         Ok(())
     }
 
     /// Whether Steam was told to open its CEF debugger.
     pub async fn cef_debug_enabled(&self, layout: &SteamLayout) -> Result<bool, SshError> {
         let path = format!("{}/{CEF_DEBUG_FILE}", layout.steam_dir);
-        Ok(self.exec(&format!("test -e {}", sh_quote(&path))).await?.status == 0)
+        Ok(self
+            .exec(&format!("test -e {}", sh_quote(&path)))
+            .await?
+            .status
+            == 0)
     }
 
     /// Creates the CEF debug file. Takes effect only after Steam restarts.
@@ -94,16 +99,20 @@ impl SshSession {
 
     /// Marks a file executable.
     pub async fn make_executable(&self, path: &str) -> Result<(), SshError> {
-        self.exec_ok(&format!("chmod 755 -- {}", sh_quote(path))).await?;
+        self.exec_ok(&format!("chmod 755 -- {}", sh_quote(path)))
+            .await?;
         Ok(())
     }
 
     /// Deletes `dir` recursively, only if it sits strictly inside `root`.
     pub async fn remove_within(&self, root: &str, dir: &str) -> Result<(), SshError> {
         if !is_within(root, dir) {
-            return Err(SshError::Invalid(format!("refusing to delete outside {root}")));
+            return Err(SshError::Invalid(format!(
+                "refusing to delete outside {root}"
+            )));
         }
-        self.exec_ok(&format!("rm -rf -- {}", sh_quote(dir))).await?;
+        self.exec_ok(&format!("rm -rf -- {}", sh_quote(dir)))
+            .await?;
         Ok(())
     }
 }
@@ -123,9 +132,9 @@ fn parse_layout(out: &str) -> Result<SteamLayout, SshError> {
         }
     }
 
-    let home = home.filter(|h| is_absolute(h)).ok_or_else(|| {
-        SshError::Invalid("could not resolve the home directory".into())
-    })?;
+    let home = home
+        .filter(|h| is_absolute(h))
+        .ok_or_else(|| SshError::Invalid("could not resolve the home directory".into()))?;
     let steam_dir = steam
         .filter(|s| is_absolute(s))
         .ok_or_else(|| SshError::Invalid("Steam is not installed for this user".into()))?;
@@ -162,7 +171,8 @@ mod tests {
 
     #[test]
     fn layout_prefers_user_with_shortcuts() {
-        let out = "HOME=/var/home/lobby\nSTEAM=/var/home/lobby/.local/share/Steam\nALT=111\nUSER=222\n";
+        let out =
+            "HOME=/var/home/lobby\nSTEAM=/var/home/lobby/.local/share/Steam\nALT=111\nUSER=222\n";
         let layout = parse_layout(out).unwrap();
         assert_eq!(layout.home, "/var/home/lobby");
         assert_eq!(layout.user_id, "222");

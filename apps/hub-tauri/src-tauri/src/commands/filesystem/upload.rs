@@ -151,7 +151,15 @@ async fn upload_single_file_tcp(
     if let Some(session) = ssh::session(state).await {
         return ssh::Remote::open(&session)
             .await?
-            .upload(app, local_path, remote_dir, name, base_transferred, total_bytes, cancel)
+            .upload(
+                app,
+                local_path,
+                remote_dir,
+                name,
+                base_transferred,
+                total_bytes,
+                cancel,
+            )
             .await;
     }
 
