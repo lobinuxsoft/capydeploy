@@ -38,7 +38,7 @@ impl SshDevice {
             host: self.host.clone(),
             port: self.port,
             user: self.user.clone(),
-            key_path: PathBuf::from(&self.key_path),
+            key_path: expand_home(&self.key_path),
         }
     }
 
@@ -58,6 +58,15 @@ impl SshDevice {
             return Err("install path must be absolute or start with ~/".into());
         }
         Ok(())
+    }
+}
+
+/// Expands a leading `~` on the Hub machine (the key lives here, not on the device).
+fn expand_home(path: &str) -> PathBuf {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    match (path.strip_prefix("~/").or(path.strip_prefix("~\\")), home) {
+        (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
+        _ => PathBuf::from(path),
     }
 }
 
