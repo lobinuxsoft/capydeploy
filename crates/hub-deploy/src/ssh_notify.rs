@@ -47,7 +47,8 @@ async fn desktop_notify(session: &SshSession, body: &str) -> Result<(), String> 
 async fn steam_toast(session: &SshSession, body: &str) -> Result<(), String> {
     let ready = connect_steam(session).await.map_err(|e| e.to_string())?;
     let cef = CefClient::with_endpoint(ready.tunnel.local_addr().to_string());
-    let bytes = friend_message(body)
+    let sender = steam_id64(&ready.layout.user_id).unwrap_or(0);
+    let bytes = friend_message(body, sender)
         .iter()
         .map(u8::to_string)
         .collect::<Vec<_>>()
@@ -63,10 +64,18 @@ async fn steam_toast(session: &SshSession, body: &str) -> Result<(), String> {
     }
 }
 
+/// SteamID64 of an individual account: the "friend" whose avatar the toast shows.
+/// The `icon` field is ignored; an unknown id gets the "?" avatar.
+fn steam_id64(account_id: &str) -> Option<u64> {
+    const INDIVIDUAL_BASE: u64 = 76_561_197_960_265_728;
+    account_id.parse::<u32>().ok().and_then(|id| INDIVIDUAL_BASE.checked_add(u64::from(id)))
+}
+
 /// `CClientNotificationFriendMessage { tag = 1, steamid = 2, title = 3, body = 4 }`.
-fn friend_message(body: &str) -> Vec<u8> {
+fn friend_message(body: &str, sender: u64) -> Vec<u8> {
     let mut out = Vec::new();
-    for (field, value) in [(1, "capydeploy"), (2, "0"), (3, "CapyDeploy"), (4, body)] {
+    let sender = sender.to_string();
+    for (field, value) in [(1, "capydeploy"), (2, sender.as_str()), (3, "CapyDeploy"), (4, body)] {
         out.push((field << 3) | 2);
         put_varint(&mut out, value.len() as u64);
         out.extend_from_slice(value.as_bytes());
@@ -88,8 +97,14 @@ mod tests {
 
     #[test]
     fn long_bodies_use_varint_lengths() {
-        let msg = friend_message(&"x".repeat(150));
+        let msg = friend_message(&"x".repeat(150), 0);
         let body_tag = msg.iter().rposition(|b| *b == (4 << 3) | 2).unwrap();
         assert_eq!(&msg[body_tag + 1..body_tag + 3], &[0x96, 0x01]);
+    }
+
+    #[test]
+    fn account_id_becomes_steam_id64() {
+        assert_eq!(steam_id64("301088451"), Some(76_561_198_261_354_179));
+        assert_eq!(steam_id64("1;rm"), None);
     }
 }
