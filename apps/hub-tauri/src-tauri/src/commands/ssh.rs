@@ -170,6 +170,11 @@ async fn open(
 
     // One deploy target at a time: SSH replaces any Agent connection.
     state.connection_mgr.disconnect_agent().await;
+    let hub_name = state.config.lock().await.name.clone();
+    let notifier = session.clone();
+    tokio::spawn(async move {
+        capydeploy_hub_deploy::ssh_notify(&notifier, &format!("Connected from {hub_name} over SSH")).await;
+    });
     if let Some(previous) = state.ssh.lock().await.replace(ActiveSsh { device, session }) {
         previous.session.close().await;
     }

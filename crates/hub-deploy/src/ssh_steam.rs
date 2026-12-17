@@ -113,12 +113,12 @@ pub async fn list_games(
 }
 
 /// Removes the shortcut through Steam, then its files. Only games under the
-/// install root can be deleted, whatever shortcuts.vdf claims.
+/// install root can be deleted, whatever shortcuts.vdf claims. Returns the game removed.
 pub async fn delete_game(
     session: &SshSession,
     install_root: &str,
     app_id: u32,
-) -> Result<(), DeployError> {
+) -> Result<SshGame, DeployError> {
     let game = list_games(session, install_root)
         .await?
         .into_iter()
@@ -130,5 +130,6 @@ pub async fn delete_game(
     cef.remove_shortcut(app_id).await.map_err(steam_err)?;
 
     let root = ready.layout.expand(install_root);
-    session.remove_within(&root, &game.path).await.map_err(ssh_err)
+    session.remove_within(&root, &game.path).await.map_err(ssh_err)?;
+    Ok(game)
 }

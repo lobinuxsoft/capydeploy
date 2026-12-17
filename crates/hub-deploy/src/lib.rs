@@ -19,6 +19,7 @@ pub mod deploy;
 pub mod error;
 pub mod scanner;
 pub mod ssh;
+pub mod ssh_notify;
 pub mod ssh_steam;
 pub mod types;
 
@@ -32,6 +33,7 @@ pub use deploy::DeployOrchestrator;
 pub use error::DeployError;
 pub use scanner::scan_files_for_upload;
 pub use ssh::{DEFAULT_INSTALL_ROOT, SshDeploy};
+pub use ssh_notify::notify as ssh_notify;
 pub use ssh_steam::{SshGame, delete_game as ssh_delete_game, enable_cef_debug, list_games as ssh_list_games};
 pub use types::{
     ArtworkAssignment, ArtworkSource, CompleteUploadResult, DeployConfig, DeployEvent,

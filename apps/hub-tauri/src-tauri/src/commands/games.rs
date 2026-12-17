@@ -64,13 +64,15 @@ pub async fn delete_game(
     app_id: u32,
 ) -> Result<(), String> {
     if let Ok(active) = crate::commands::ssh::active(&state).await {
-        return capydeploy_hub_deploy::ssh_delete_game(
+        let game = capydeploy_hub_deploy::ssh_delete_game(
             &active.session,
             &active.device.install_path,
             app_id,
         )
         .await
-        .map_err(|e| e.to_string());
+        .map_err(|e| e.to_string())?;
+        capydeploy_hub_deploy::ssh_notify(&active.session, &format!("Removed {}", game.name)).await;
+        return Ok(());
     }
 
     let connected = state
