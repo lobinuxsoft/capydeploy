@@ -44,7 +44,7 @@ while :; do
   r PC "$pc"; r PA "$pa"; r FAN "$fan"
   [ -n "$bat" ] && r BC "$bat/capacity" && r BS "$bat/status"
   pgrep -x steam >/dev/null && echo "STEAM 1"
-  pgrep -x gamescope >/dev/null && echo "GS 1"
+  pgrep -x 'gamescope|gamescope-wl' >/dev/null && echo "GS 1"
   echo END
   sleep "$1"
 done"#;
