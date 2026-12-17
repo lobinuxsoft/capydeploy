@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.4.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.3.1...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* agentless SSH transport for the Hub ([9879633](https://github.com/lobinuxsoft/capydeploy/commit/9879633a289575fe0283bc5f2987ca5447708302))
+* **hub-deploy:** agentless SSH deploy, list and delete ([e6e055e](https://github.com/lobinuxsoft/capydeploy/commit/e6e055e63916ce597e7d7c6adef4d0d08c0f4d40)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub-ssh:** SSH session, SFTP with resume and loopback tunnel ([9e806e5](https://github.com/lobinuxsoft/capydeploy/commit/9e806e5585a5d510822b6a3ed290c67337253341)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub:** agentless SSH transport (SFTP + CDP over an SSH tunnel) ([0a0073b](https://github.com/lobinuxsoft/capydeploy/commit/0a0073b7b80d87e61ce5a82d7091bc82c8caac6d))
+* **hub:** browse SSH devices' files over SFTP ([b7701c0](https://github.com/lobinuxsoft/capydeploy/commit/b7701c0fbe8fd864e18e14209dffefb9ba453a10)), closes [#275](https://github.com/lobinuxsoft/capydeploy/issues/275)
+* **hub:** game log wrapper and artwork updates over SSH ([5993809](https://github.com/lobinuxsoft/capydeploy/commit/5993809588c71d23135f9e9122b8d01015d08807)), closes [#275](https://github.com/lobinuxsoft/capydeploy/issues/275)
+* **hub:** notify the SSH device on connect, install and delete ([f1b9e44](https://github.com/lobinuxsoft/capydeploy/commit/f1b9e44f64a2efa9e1065cc88075ed90f79984f9)), closes [#274](https://github.com/lobinuxsoft/capydeploy/issues/274)
+* **hub:** report device Steam state and gate Agent-only actions over SSH ([7153862](https://github.com/lobinuxsoft/capydeploy/commit/71538621c4be3d29649140f7ba8ff1a96ed94951)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub:** show the device's Steam user as the toast sender ([958d708](https://github.com/lobinuxsoft/capydeploy/commit/958d708b123132533f043155c2b7f4a3bba8886d)), closes [#274](https://github.com/lobinuxsoft/capydeploy/issues/274)
+* **hub:** SSH devices panel with host-key confirmation ([92cb403](https://github.com/lobinuxsoft/capydeploy/commit/92cb40366ec3ad572a0c03b030478bdff495e79f)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub:** SSH devices, host trust and SSH deploy target ([429406f](https://github.com/lobinuxsoft/capydeploy/commit/429406f53d51be1657b35ba870547f3faeacedc9)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub:** start a closed Steam when an SSH device connects ([81fc7a2](https://github.com/lobinuxsoft/capydeploy/commit/81fc7a2f3dfc826fd1ad3693a28a0ae38543e7fb)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub:** stream Steam's console log from SSH devices ([8e3db6e](https://github.com/lobinuxsoft/capydeploy/commit/8e3db6e974771f804329a85e34b0580215d4bd37)), closes [#275](https://github.com/lobinuxsoft/capydeploy/issues/275)
+* **hub:** stream telemetry from SSH devices ([50f43a7](https://github.com/lobinuxsoft/capydeploy/commit/50f43a7b675def53b1d3ee23223876010be35fb3)), closes [#275](https://github.com/lobinuxsoft/capydeploy/issues/275)
+* **steam:** remote CEF endpoint and lossless shortcuts.vdf tree ([6655670](https://github.com/lobinuxsoft/capydeploy/commit/6655670635021faf4a18fbb718dc2a6de3ebad11)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+
+
+### Bug Fixes
+
+* **hub:** detect Gaming Mode when gamescope runs as gamescope-wl ([6c59d8e](https://github.com/lobinuxsoft/capydeploy/commit/6c59d8e90dbb57151ac409621fc9d8058b5fcd04)), closes [#274](https://github.com/lobinuxsoft/capydeploy/issues/274)
+* **hub:** expand ~ in the SSH key path ([cae5e83](https://github.com/lobinuxsoft/capydeploy/commit/cae5e8304e4899337c1c9e6a53de4318f484a398)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+* **hub:** show the SSH device in the header, Agent is optional ([75c75f1](https://github.com/lobinuxsoft/capydeploy/commit/75c75f15c4281fcef9cd817489d62057e09c974a)), closes [#272](https://github.com/lobinuxsoft/capydeploy/issues/272)
+
 ## [1.3.1](https://github.com/lobinuxsoft/capydeploy/compare/v1.3.0...v1.3.1) (2026-12-16)
 
 
