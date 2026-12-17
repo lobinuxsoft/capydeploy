@@ -238,7 +238,7 @@
 					No agents discovered on the network.
 				</div>
 				<div class="text-sm cd-text-disabled">
-					Make sure the CapyDeploy Agent is running on your handheld device.
+					Only needed for devices without SSH. With SSH, add the device above: no Agent required.
 				</div>
 				<Button variant="gradient" onclick={refresh}>
 					<RefreshCw class="w-4 h-4 mr-2" />
