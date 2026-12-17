@@ -17,7 +17,7 @@ const MAX_BODY: usize = 200;
 /// or a desktop notification otherwise.
 pub async fn notify(session: &SshSession, body: &str) {
     let body: String = body.chars().take(MAX_BODY).collect();
-    let result = if in_gaming_mode(session).await {
+    let result = if session.in_gaming_mode().await {
         steam_toast(session, &body).await
     } else {
         desktop_notify(session, &body).await
@@ -25,14 +25,6 @@ pub async fn notify(session: &SshSession, body: &str) {
     if let Err(e) = result {
         tracing::warn!("failed to notify the device: {e}");
     }
-}
-
-/// Newer gamescope runs as `gamescope-wl` (the OneXFly does).
-async fn in_gaming_mode(session: &SshSession) -> bool {
-    session
-        .exec("pgrep -x 'gamescope|gamescope-wl' >/dev/null")
-        .await
-        .is_ok_and(|out| out.status == 0)
 }
 
 async fn desktop_notify(session: &SshSession, body: &str) -> Result<(), String> {

@@ -38,7 +38,10 @@ pub use ssh::{DEFAULT_INSTALL_ROOT, SshDeploy, update_artwork as ssh_update_artw
 pub use ssh_gamelog::{set_wrapper as ssh_set_wrapper, tail_game_log as ssh_tail_game_log};
 pub use ssh_notify::notify as ssh_notify;
 pub use ssh_telemetry::{TELEMETRY_INTERVAL, stream_telemetry as ssh_stream_telemetry};
-pub use ssh_steam::{SshGame, delete_game as ssh_delete_game, enable_cef_debug, list_games as ssh_list_games};
+pub use ssh_steam::{
+    SshGame, delete_game as ssh_delete_game, enable_cef_debug, ensure_steam_running,
+    list_games as ssh_list_games,
+};
 pub use types::{
     ArtworkAssignment, ArtworkSource, CompleteUploadResult, DeployConfig, DeployEvent,
     DeployResult, GameSetup, InitUploadResult, LocalArtwork,

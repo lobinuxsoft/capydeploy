@@ -8,7 +8,7 @@
 	import { Terminal, LogIn, LogOut, Plus, Pencil, Trash2, Loader2, ShieldAlert, TriangleAlert } from 'lucide-svelte';
 	import {
 		GetSshDevices, SaveSshDevice, RemoveSshDevice, ConnectSshDevice, TrustSshHost,
-		DisconnectSshDevice, GetSshStatus, GetSshSteamState, EnableSshCefDebug
+		DisconnectSshDevice, GetSshStatus, GetSshSteamState, EnableSshCefDebug, EventsOn
 	} from '$lib/wailsjs';
 	import { browser } from '$app/environment';
 
@@ -157,6 +157,14 @@
 
 	$effect(() => {
 		load();
+	});
+
+	// The Hub starts a closed Steam on desktop sessions and reports when it is up.
+	$effect(() => {
+		if (!browser) return;
+		return EventsOn('ssh:steam-changed', () => {
+			if ($sshDevice) loadSteamState();
+		});
 	});
 </script>
 

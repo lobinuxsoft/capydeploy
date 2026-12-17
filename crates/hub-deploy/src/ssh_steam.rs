@@ -54,6 +54,33 @@ pub(crate) async fn connect_steam(session: &SshSession) -> Result<SteamReady, De
     Ok(SteamReady { layout, tunnel })
 }
 
+/// Steam's cold start (update check, web UI) can take this long on a handheld.
+const START_TIMEOUT: Duration = Duration::from_secs(90);
+const START_POLL: Duration = Duration::from_secs(2);
+
+/// Starts Steam on a desktop session if it is closed, with its debugger on.
+/// Returns true when it was started. Gaming Mode's session owns Steam: never touched.
+pub async fn ensure_steam_running(session: &SshSession) -> Result<bool, DeployError> {
+    if session.steam_running().await.map_err(ssh_err)? || session.in_gaming_mode().await {
+        return Ok(false);
+    }
+    let layout = session.steam_layout().await.map_err(ssh_err)?;
+    // Steam is closed, so the debug file takes effect on this start: no restart needed.
+    if !session.cef_debug_enabled(&layout).await.map_err(ssh_err)? {
+        session.enable_cef_debug(&layout).await.map_err(ssh_err)?;
+    }
+    session.start_steam().await.map_err(ssh_err)?;
+
+    let deadline = tokio::time::Instant::now() + START_TIMEOUT;
+    while tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(START_POLL).await;
+        if connect_steam(session).await.is_ok() {
+            return Ok(true);
+        }
+    }
+    Err(DeployError::SteamNotRunning)
+}
+
 /// Creates the CEF debug file. Steam must be restarted by the user afterwards.
 pub async fn enable_cef_debug(session: &SshSession) -> Result<(), DeployError> {
     let layout = session.steam_layout().await.map_err(ssh_err)?;

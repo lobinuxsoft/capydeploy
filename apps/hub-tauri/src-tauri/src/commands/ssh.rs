@@ -1,7 +1,9 @@
 //! SSH device Tauri commands: saved devices, host trust, connection.
 
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use std::sync::Arc;
+
+use tauri::{AppHandle, Emitter, State};
 
 use capydeploy_hub_ssh::{SshError, SshSession};
 
@@ -179,9 +181,28 @@ async fn open(
         capydeploy_hub_deploy::ssh_notify(&notifier, &format!("Connected from {hub_name} over SSH")).await;
     });
     let streams = crate::ssh_streams::spawn(app.clone(), device.id.clone(), session.clone()).await;
+    tokio::spawn(start_steam(app.clone(), session.clone(), Arc::clone(&streams.console)));
     let active = ActiveSsh { device, session, streams };
     if let Some(previous) = state.ssh.lock().await.replace(active) {
         previous.close().await;
     }
     Ok(SshConnectDto::Connected)
+}
+
+/// Starts a closed Steam (desktop sessions only) so the device is usable
+/// without touching it, then restarts the console stream that gave up waiting.
+async fn start_steam(
+    app: AppHandle,
+    session: SshSession,
+    console: Arc<capydeploy_console_log::Collector>,
+) {
+    match capydeploy_hub_deploy::ensure_steam_running(&session).await {
+        Ok(false) => return,
+        Ok(true) => {
+            console.start().await;
+            let _ = app.emit("consolelog:status", crate::ssh_streams::console_status(&console, true));
+        }
+        Err(e) => tracing::warn!("failed to start Steam on the SSH device: {e}"),
+    }
+    let _ = app.emit("ssh:steam-changed", ());
 }

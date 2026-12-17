@@ -65,6 +65,20 @@ impl SshSession {
         Ok(self.exec("pgrep -x steam >/dev/null").await?.status == 0)
     }
 
+    /// Whether a gamescope session (Gaming Mode) is running; newer gamescope is `gamescope-wl`.
+    pub async fn in_gaming_mode(&self) -> bool {
+        self.exec("pgrep -x 'gamescope|gamescope-wl' >/dev/null")
+            .await
+            .is_ok_and(|out| out.status == 0)
+    }
+
+    /// Starts Steam in the user's graphical session. `systemd-run --user` takes
+    /// the session's DISPLAY; a plain SSH child would have none.
+    pub async fn start_steam(&self) -> Result<(), SshError> {
+        self.exec_ok("systemd-run --user --collect --quiet steam").await?;
+        Ok(())
+    }
+
     /// Whether Steam was told to open its CEF debugger.
     pub async fn cef_debug_enabled(&self, layout: &SteamLayout) -> Result<bool, SshError> {
         let path = format!("{}/{CEF_DEBUG_FILE}", layout.steam_dir);
