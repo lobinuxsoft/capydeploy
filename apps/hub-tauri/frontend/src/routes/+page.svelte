@@ -23,6 +23,18 @@
 		{ id: 'settings', label: 'Settings' }
 	]);
 
+	// SSH has no connection:changed event: reset live views when the target goes away.
+	let hadTarget = false;
+	$effect(() => {
+		const now = $targetConnected;
+		if (hadTarget && !now) {
+			telemetry.reset();
+			consolelog.reset();
+			closeAllPopouts();
+		}
+		hadTarget = now;
+	});
+
 	// Global event listeners — must live here (always mounted) so events
 	// are not lost when sub-components unmount on tab switch.
 	$effect(() => {
@@ -119,7 +131,7 @@
 					{/snippet}
 				</Tabs>
 			</div>
-			{#if $connectionStatus.connected}
+			{#if $targetConnected}
 				<div class="flex items-center gap-1 self-start">
 					<button
 						type="button"

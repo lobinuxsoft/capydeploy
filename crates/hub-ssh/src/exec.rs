@@ -1,11 +1,15 @@
 //! Remote command execution.
 
 use russh::ChannelMsg;
+use tokio_util::sync::CancellationToken;
 
 use crate::{SshError, SshSession};
 
 /// Output past this is dropped: the target is untrusted and could flood us.
 const MAX_OUTPUT: usize = 4 * 1024 * 1024;
+
+/// A streamed line longer than this is discarded instead of buffered forever.
+const MAX_LINE: usize = 64 * 1024;
 
 /// Collected result of a remote command.
 #[derive(Debug, Default)]
@@ -52,6 +56,52 @@ impl SshSession {
             });
         }
         Ok(out.stdout)
+    }
+}
+
+impl SshSession {
+    /// Runs a long-lived `command`, handing each stdout line to `on_line`
+    /// until the command exits or `cancel` fires.
+    pub async fn exec_lines(
+        &self,
+        command: &str,
+        cancel: &CancellationToken,
+        mut on_line: impl FnMut(&str),
+    ) -> Result<(), SshError> {
+        let mut channel = self.handle().channel_open_session().await?;
+        channel.exec(true, command).await?;
+
+        let mut line = Vec::new();
+        let mut overflow = false;
+        loop {
+            let msg = tokio::select! {
+                () = cancel.cancelled() => {
+                    // Closing stdout makes the remote loop die on its next write.
+                    let _ = channel.close().await;
+                    return Err(SshError::Cancelled);
+                }
+                msg = channel.wait() => msg,
+            };
+            match msg {
+                Some(ChannelMsg::Data { data }) => {
+                    for b in data.iter() {
+                        if *b == b'\n' {
+                            if !overflow {
+                                on_line(&String::from_utf8_lossy(&line));
+                            }
+                            line.clear();
+                            overflow = false;
+                        } else if line.len() < MAX_LINE {
+                            line.push(*b);
+                        } else {
+                            overflow = true;
+                        }
+                    }
+                }
+                Some(ChannelMsg::Close) | None => return Ok(()),
+                Some(_) => {}
+            }
+        }
     }
 }
 

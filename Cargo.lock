@@ -511,6 +511,7 @@ dependencies = [
  "capydeploy-protocol",
  "capydeploy-steam",
  "capydeploy-steamgriddb",
+ "capydeploy-telemetry",
  "capydeploy-transfer",
  "reqwest 0.12.28",
  "serde",

@@ -4,6 +4,7 @@
 //! from platform-specific sources and delivers them via a callback.
 
 mod collector;
+pub mod parse;
 
 #[cfg(target_os = "linux")]
 #[path = "sysfs_linux.rs"]

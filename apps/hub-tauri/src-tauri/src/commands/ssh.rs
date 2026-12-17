@@ -1,7 +1,7 @@
 //! SSH device Tauri commands: saved devices, host trust, connection.
 
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use capydeploy_hub_ssh::{SshError, SshSession};
 
@@ -54,7 +54,7 @@ pub async fn remove_ssh_device(state: State<'_, HubState>, id: String) -> Result
     if active.as_ref().is_some_and(|a| a.device.id == id)
         && let Some(a) = active.take()
     {
-        a.session.close().await;
+        a.close().await;
     }
     drop(active);
     let mut devices = ssh_devices::load();
@@ -64,28 +64,30 @@ pub async fn remove_ssh_device(state: State<'_, HubState>, id: String) -> Result
 
 #[tauri::command]
 pub async fn connect_ssh_device(
+    app: AppHandle,
     state: State<'_, HubState>,
     id: String,
     passphrase: Option<String>,
 ) -> Result<SshConnectDto, String> {
-    open(&state, &id, passphrase, None).await
+    open(&app, &state, &id, passphrase, None).await
 }
 
 /// Records the host key the user confirmed, then connects.
 #[tauri::command]
 pub async fn trust_ssh_host(
+    app: AppHandle,
     state: State<'_, HubState>,
     id: String,
     fingerprint: String,
     passphrase: Option<String>,
 ) -> Result<SshConnectDto, String> {
-    open(&state, &id, passphrase, Some(fingerprint)).await
+    open(&app, &state, &id, passphrase, Some(fingerprint)).await
 }
 
 #[tauri::command]
 pub async fn disconnect_ssh_device(state: State<'_, HubState>) -> Result<(), String> {
     if let Some(active) = state.ssh.lock().await.take() {
-        active.session.close().await;
+        active.close().await;
     }
     Ok(())
 }
@@ -140,6 +142,7 @@ pub async fn active(state: &HubState) -> Result<ActiveSsh, String> {
 }
 
 async fn open(
+    app: &AppHandle,
     state: &HubState,
     id: &str,
     passphrase: Option<String>,
@@ -175,8 +178,11 @@ async fn open(
     tokio::spawn(async move {
         capydeploy_hub_deploy::ssh_notify(&notifier, &format!("Connected from {hub_name} over SSH")).await;
     });
-    if let Some(previous) = state.ssh.lock().await.replace(ActiveSsh { device, session }) {
-        previous.session.close().await;
+    let streams = tokio_util::sync::CancellationToken::new();
+    crate::ssh_streams::spawn(app.clone(), device.id.clone(), session.clone(), streams.clone());
+    let active = ActiveSsh { device, session, streams };
+    if let Some(previous) = state.ssh.lock().await.replace(active) {
+        previous.close().await;
     }
     Ok(SshConnectDto::Connected)
 }

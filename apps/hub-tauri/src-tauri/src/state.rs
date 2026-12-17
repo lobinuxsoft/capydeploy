@@ -15,6 +15,15 @@ use crate::ssh_devices::SshDevice;
 pub struct ActiveSsh {
     pub device: SshDevice,
     pub session: capydeploy_hub_ssh::SshSession,
+    /// Stops the device's telemetry and console streams.
+    pub streams: tokio_util::sync::CancellationToken,
+}
+
+impl ActiveSsh {
+    pub async fn close(self) {
+        self.streams.cancel();
+        self.session.close().await;
+    }
 }
 
 /// Shared application state managed by Tauri.

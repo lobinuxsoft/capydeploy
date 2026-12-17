@@ -21,6 +21,7 @@ pub mod scanner;
 pub mod ssh;
 pub mod ssh_notify;
 pub mod ssh_steam;
+pub mod ssh_telemetry;
 pub mod types;
 
 // Re-export primary types for convenience.
@@ -34,6 +35,7 @@ pub use error::DeployError;
 pub use scanner::scan_files_for_upload;
 pub use ssh::{DEFAULT_INSTALL_ROOT, SshDeploy};
 pub use ssh_notify::notify as ssh_notify;
+pub use ssh_telemetry::{TELEMETRY_INTERVAL, stream_telemetry as ssh_stream_telemetry};
 pub use ssh_steam::{SshGame, delete_game as ssh_delete_game, enable_cef_debug, list_games as ssh_list_games};
 pub use types::{
     ArtworkAssignment, ArtworkSource, CompleteUploadResult, DeployConfig, DeployEvent,

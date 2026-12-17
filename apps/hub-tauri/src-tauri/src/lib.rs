@@ -3,6 +3,7 @@ mod commands;
 mod config;
 mod events;
 mod ssh_devices;
+mod ssh_streams;
 mod state;
 mod types;
 

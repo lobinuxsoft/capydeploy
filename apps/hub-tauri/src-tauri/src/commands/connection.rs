@@ -29,7 +29,7 @@ pub async fn connect_agent(state: State<'_, HubState>, agent_id: String) -> Resu
     // distinguish both cases and avoid false "Connected" toasts.
     // One deploy target at a time: an Agent replaces any SSH device.
     if let Some(active) = state.ssh.lock().await.take() {
-        active.session.close().await;
+        active.close().await;
     }
     match state.connection_mgr.connect_agent(&agent_id).await {
         Ok(_) => Ok("connected".into()),
