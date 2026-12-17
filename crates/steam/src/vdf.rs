@@ -19,7 +19,7 @@ pub fn load_shortcuts_vdf(path: &Path) -> Result<Vec<ShortcutInfo>, SteamError> 
 }
 
 /// Parses binary VDF data into shortcuts.
-fn parse_shortcuts_vdf(data: &[u8]) -> Result<Vec<ShortcutInfo>, SteamError> {
+pub fn parse_shortcuts_vdf(data: &[u8]) -> Result<Vec<ShortcutInfo>, SteamError> {
     if data.len() < 3 {
         return Err(SteamError::Vdf("shortcuts file too small".into()));
     }

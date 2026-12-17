@@ -45,6 +45,7 @@ pub struct Collector {
 
 struct CollectorState {
     send_fn: SendFn,
+    endpoint: Option<String>,
     cancel: Option<CancellationToken>,
     buffer: VecDeque<ConsoleLogEntry>,
     dropped: i32,
@@ -53,9 +54,19 @@ struct CollectorState {
 impl Collector {
     /// Creates a new collector with the given batch callback.
     pub fn new(send_fn: SendFn) -> Self {
+        Self::build(send_fn, None)
+    }
+
+    /// Creates a collector that reaches the debugger at `endpoint` (an SSH tunnel).
+    pub fn with_endpoint(send_fn: SendFn, endpoint: String) -> Self {
+        Self::build(send_fn, Some(endpoint))
+    }
+
+    fn build(send_fn: SendFn, endpoint: Option<String>) -> Self {
         Self {
             inner: Arc::new(Mutex::new(CollectorState {
                 send_fn,
+                endpoint,
                 cancel: None,
                 buffer: VecDeque::new(),
                 dropped: 0,
@@ -138,7 +149,8 @@ async fn collection_loop(
         }
 
         // Discover the CDP WebSocket URL.
-        let ws_url = match cdp::discover_ws_url().await {
+        let endpoint = inner.lock().await.endpoint.clone();
+        let ws_url = match cdp::discover_ws_url(endpoint.as_deref()).await {
             Ok(url) => url,
             Err(e) => {
                 tracing::warn!(error = %e, "failed to discover CEF tab");
@@ -248,6 +260,7 @@ mod tests {
     fn add_entry_within_limit() {
         let mut state = CollectorState {
             send_fn: Box::new(|_| {}),
+            endpoint: None,
             cancel: None,
             buffer: VecDeque::new(),
             dropped: 0,
@@ -276,6 +289,7 @@ mod tests {
     fn add_entry_drops_oldest_when_full() {
         let mut state = CollectorState {
             send_fn: Box::new(|_| {}),
+            endpoint: None,
             cancel: None,
             buffer: VecDeque::new(),
             dropped: 0,
@@ -330,6 +344,7 @@ mod tests {
                 assert!(!batch.entries.is_empty());
                 batch_count2.fetch_add(1, Ordering::SeqCst);
             }),
+            endpoint: None,
             cancel: None,
             buffer: VecDeque::from([ConsoleLogEntry {
                 timestamp: 1,
@@ -360,6 +375,7 @@ mod tests {
             send_fn: Box::new(move |_| {
                 called2.fetch_add(1, Ordering::SeqCst);
             }),
+            endpoint: None,
             cancel: None,
             buffer: VecDeque::new(),
             dropped: 0,
@@ -391,6 +407,7 @@ mod tests {
             send_fn: Box::new(move |batch| {
                 entries_sent2.fetch_add(batch.entries.len() as i32, Ordering::SeqCst);
             }),
+            endpoint: None,
             cancel: None,
             buffer,
             dropped: 0,

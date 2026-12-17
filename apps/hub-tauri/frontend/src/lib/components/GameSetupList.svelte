@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, Card, Dialog, Input, Progress } from '$lib/components/ui';
 	import { gameSetups, uploadProgress } from '$lib/stores/games';
-	import { connectionStatus } from '$lib/stores/connection';
+	import { targetConnected } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
 	import type { GameSetup, UploadProgress, ArtworkSelection } from '$lib/types';
 	import { truncatePath } from '$lib/utils';
@@ -158,7 +158,7 @@
 	}
 
 	async function uploadGameHandler(setup: GameSetup) {
-		if (!$connectionStatus.connected) {
+		if (!$targetConnected) {
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
@@ -246,7 +246,7 @@
 						<Button
 							size="icon"
 							onclick={() => uploadGameHandler(setup)}
-							disabled={isUploading || !$connectionStatus.connected}
+							disabled={isUploading || !$targetConnected}
 						>
 							{#if isUploading}
 								<Loader2 class="w-4 h-4 animate-spin" />

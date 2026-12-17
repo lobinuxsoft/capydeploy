@@ -274,7 +274,7 @@ fn read_new_lines(reader: &mut BufReader<std::fs::File>, app_id: u32) -> Vec<Con
                     .unwrap_or(0);
 
                 // Classify level based on common patterns.
-                let level = classify_level(&text);
+                let level = crate::classify_level(&text);
 
                 entries.push(ConsoleLogEntry {
                     timestamp,
@@ -294,20 +294,6 @@ fn read_new_lines(reader: &mut BufReader<std::fs::File>, app_id: u32) -> Vec<Con
     }
 
     entries
-}
-
-/// Classifies a log line's level based on common error patterns.
-fn classify_level(text: &str) -> &'static str {
-    let lower = text.to_lowercase();
-    if lower.contains("error") || lower.contains("fatal") || lower.contains("panic") {
-        "error"
-    } else if lower.contains("warn") {
-        "warn"
-    } else if lower.contains("debug") || lower.contains("trace") {
-        "debug"
-    } else {
-        "info"
-    }
 }
 
 /// Finds the most recent log file for a given appID in the log directory.
@@ -335,27 +321,27 @@ mod tests {
 
     #[test]
     fn classify_level_error_patterns() {
-        assert_eq!(classify_level("ERROR: something broke"), "error");
-        assert_eq!(classify_level("Fatal error occurred"), "error");
-        assert_eq!(classify_level("PANIC: oh no"), "error");
+        assert_eq!(crate::classify_level("ERROR: something broke"), "error");
+        assert_eq!(crate::classify_level("Fatal error occurred"), "error");
+        assert_eq!(crate::classify_level("PANIC: oh no"), "error");
     }
 
     #[test]
     fn classify_level_warn() {
-        assert_eq!(classify_level("WARNING: low memory"), "warn");
-        assert_eq!(classify_level("Warn: deprecated API"), "warn");
+        assert_eq!(crate::classify_level("WARNING: low memory"), "warn");
+        assert_eq!(crate::classify_level("Warn: deprecated API"), "warn");
     }
 
     #[test]
     fn classify_level_debug() {
-        assert_eq!(classify_level("DEBUG: variable = 42"), "debug");
-        assert_eq!(classify_level("TRACE: entering function"), "debug");
+        assert_eq!(crate::classify_level("DEBUG: variable = 42"), "debug");
+        assert_eq!(crate::classify_level("TRACE: entering function"), "debug");
     }
 
     #[test]
     fn classify_level_info_default() {
-        assert_eq!(classify_level("Game started successfully"), "info");
-        assert_eq!(classify_level("Loading assets..."), "info");
+        assert_eq!(crate::classify_level("Game started successfully"), "info");
+        assert_eq!(crate::classify_level("Loading assets..."), "info");
     }
 
     #[test]

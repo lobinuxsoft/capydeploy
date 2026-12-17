@@ -177,30 +177,9 @@ fn resolve_paths() -> SysfsPaths {
 
 /// Reads CPU idle and total jiffies from `/proc/stat`.
 pub fn read_cpu_times() -> (u64, u64) {
-    let content = match std::fs::read_to_string("/proc/stat") {
-        Ok(c) => c,
-        Err(_) => return (0, 0),
-    };
-
-    // First line: "cpu  user nice system idle iowait irq softirq steal ..."
-    let line = match content.lines().next() {
-        Some(l) if l.starts_with("cpu ") => l,
-        _ => return (0, 0),
-    };
-
-    let fields: Vec<u64> = line
-        .split_whitespace()
-        .skip(1) // skip "cpu"
-        .filter_map(|f| f.parse().ok())
-        .collect();
-
-    if fields.len() < 4 {
-        return (0, 0);
-    }
-
-    let idle = fields[3]; // 4th field is idle.
-    let total: u64 = fields.iter().sum();
-    (idle, total)
+    std::fs::read_to_string("/proc/stat")
+        .map(|c| crate::parse::cpu_times(&c))
+        .unwrap_or((0, 0))
 }
 
 /// Reads CPU temperature in Celsius.
@@ -298,29 +277,9 @@ pub fn read_vram() -> (i64, i64) {
 /// Reads memory info from `/proc/meminfo`.
 /// Returns (total, available, swap_total, swap_free) in bytes.
 pub fn read_mem_info() -> (i64, i64, i64, i64) {
-    let content = match std::fs::read_to_string("/proc/meminfo") {
-        Ok(c) => c,
-        Err(_) => return (-1, -1, -1, -1),
-    };
-
-    let mut total: i64 = -1;
-    let mut available: i64 = -1;
-    let mut swap_total: i64 = 0;
-    let mut swap_free: i64 = 0;
-
-    for line in content.lines() {
-        if let Some(val) = parse_meminfo_kb(line, "MemTotal:") {
-            total = val * 1024;
-        } else if let Some(val) = parse_meminfo_kb(line, "MemAvailable:") {
-            available = val * 1024;
-        } else if let Some(val) = parse_meminfo_kb(line, "SwapTotal:") {
-            swap_total = val * 1024;
-        } else if let Some(val) = parse_meminfo_kb(line, "SwapFree:") {
-            swap_free = val * 1024;
-        }
-    }
-
-    (total, available, swap_total, swap_free)
+    std::fs::read_to_string("/proc/meminfo")
+        .map(|c| crate::parse::mem_info(&c))
+        .unwrap_or((-1, -1, -1, -1))
 }
 
 /// Reads battery capacity (0-100) and status string.
@@ -395,46 +354,9 @@ fn read_f64(path: &Path) -> Option<f64> {
     read_trimmed(path).and_then(|s| s.parse().ok())
 }
 
-/// Parses a `pp_dpm_sclk`/`pp_dpm_mclk` file to extract the active frequency.
-///
-/// Format:
-/// ```text
-/// 0: 400Mhz
-/// 1: 1000Mhz
-/// 2: 2500Mhz *
-/// ```
-/// The line with `*` is the current frequency. Falls back to the last entry.
+/// Reads a `pp_dpm_sclk`/`pp_dpm_mclk` file and returns the active frequency.
 fn parse_dpm_freq(path: &Path) -> Option<f64> {
-    let content = std::fs::read_to_string(path).ok()?;
-    let mut last_freq: Option<f64> = None;
-
-    for line in content.lines() {
-        let line = line.trim();
-        // Extract freq from "N: 1234Mhz" or "N: 1234Mhz *"
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        if parts.len() >= 2 {
-            let freq_str = parts[1].trim_end_matches("Mhz").trim_end_matches("MHz");
-            if let Ok(freq) = freq_str.parse::<f64>() {
-                last_freq = Some(freq);
-                if line.contains('*') {
-                    return Some(freq);
-                }
-            }
-        }
-    }
-
-    last_freq
-}
-
-/// Parses a line from `/proc/meminfo` matching a prefix, returns value in kB.
-fn parse_meminfo_kb(line: &str, prefix: &str) -> Option<i64> {
-    if !line.starts_with(prefix) {
-        return None;
-    }
-    line[prefix.len()..]
-        .split_whitespace()
-        .next()
-        .and_then(|v| v.parse().ok())
+    crate::parse::dpm_freq(&std::fs::read_to_string(path).ok()?)
 }
 
 #[cfg(test)]
@@ -476,21 +398,5 @@ mod tests {
         std::fs::write(&path, "0: 400Mhz\n1: 1000Mhz\n2: 2500Mhz\n").unwrap();
 
         assert_eq!(parse_dpm_freq(&path), Some(2500.0));
-    }
-
-    #[test]
-    fn parse_meminfo_kb_valid() {
-        assert_eq!(
-            parse_meminfo_kb("MemTotal:       16000000 kB", "MemTotal:"),
-            Some(16000000)
-        );
-    }
-
-    #[test]
-    fn parse_meminfo_kb_mismatch() {
-        assert_eq!(
-            parse_meminfo_kb("MemAvailable:   8000000 kB", "MemTotal:"),
-            None
-        );
     }
 }
