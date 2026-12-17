@@ -142,11 +142,15 @@ impl CefClient {
     ///
     /// Returns the raw JSON value from the evaluation result.
     pub async fn evaluate(&self, js_expr: &str) -> Result<serde_json::Value, SteamError> {
+        let ws_url = self.js_context_ws_url().await?;
+        evaluate_async(&ws_url, js_expr, self.read_timeout).await
+    }
+
+    /// WebSocket URL of the JS context tab, reachable through this client's endpoint.
+    pub async fn js_context_ws_url(&self) -> Result<String, SteamError> {
         let tabs = self.get_tabs().await?;
         let tab = Self::find_js_context(&tabs)?;
-        let ws_url = rewrite_ws_host(&tab.web_socket_debugger_url, &self.endpoint);
-
-        evaluate_async(&ws_url, js_expr, self.read_timeout).await
+        Ok(rewrite_ws_host(&tab.web_socket_debugger_url, &self.endpoint))
     }
 
     /// Evaluates JS and ignores the return value (for void operations).

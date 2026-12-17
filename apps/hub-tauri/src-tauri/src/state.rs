@@ -15,13 +15,13 @@ use crate::ssh_devices::SshDevice;
 pub struct ActiveSsh {
     pub device: SshDevice,
     pub session: capydeploy_hub_ssh::SshSession,
-    /// Stops the device's telemetry and console streams.
-    pub streams: tokio_util::sync::CancellationToken,
+    /// The device's telemetry and console streams.
+    pub streams: crate::ssh_streams::SshStreams,
 }
 
 impl ActiveSsh {
     pub async fn close(self) {
-        self.streams.cancel();
+        self.streams.cancel.cancel();
         self.session.close().await;
     }
 }

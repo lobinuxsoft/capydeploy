@@ -178,8 +178,7 @@ async fn open(
     tokio::spawn(async move {
         capydeploy_hub_deploy::ssh_notify(&notifier, &format!("Connected from {hub_name} over SSH")).await;
     });
-    let streams = tokio_util::sync::CancellationToken::new();
-    crate::ssh_streams::spawn(app.clone(), device.id.clone(), session.clone(), streams.clone());
+    let streams = crate::ssh_streams::spawn(app.clone(), device.id.clone(), session.clone()).await;
     let active = ActiveSsh { device, session, streams };
     if let Some(previous) = state.ssh.lock().await.replace(active) {
         previous.close().await;

@@ -1,16 +1,70 @@
 //! Live streams from the connected SSH device, feeding the same frontend
 //! events the Agent produces.
 
+use std::sync::Arc;
+
+use capydeploy_console_log::Collector as ConsoleCollector;
 use capydeploy_hub_ssh::SshSession;
+use capydeploy_protocol::console_log::{ConsoleLogBatch, ConsoleLogStatusEvent};
 use capydeploy_protocol::telemetry::TelemetryStatusEvent;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio_util::sync::CancellationToken;
 
 use crate::state::HubState;
 
+/// Steam's CEF debugger on the device; reached only through the tunnel.
+const CEF_PORT: u16 = 8080;
+
+/// Handles to the device's live streams.
+#[derive(Clone)]
+pub struct SshStreams {
+    pub cancel: CancellationToken,
+    pub console: Arc<ConsoleCollector>,
+}
+
 /// Starts every stream; all of them stop when `cancel` fires.
-pub fn spawn(app: AppHandle, device_id: String, session: SshSession, cancel: CancellationToken) {
-    tokio::spawn(telemetry(app, device_id, session, cancel));
+pub async fn spawn(app: AppHandle, device_id: String, session: SshSession) -> SshStreams {
+    let cancel = CancellationToken::new();
+    let emitter = app.clone();
+    let send = Box::new(move |batch: ConsoleLogBatch| {
+        let _ = emitter.emit("consolelog:data", &batch);
+    });
+    // Without a tunnel the collector exists (for filter commands) but never starts.
+    let console = match session.forward(CEF_PORT).await {
+        Ok(tunnel) => {
+            let console = Arc::new(ConsoleCollector::with_endpoint(send, tunnel.local_addr().to_string()));
+            tokio::spawn(console_log(app.clone(), tunnel, Arc::clone(&console), cancel.clone()));
+            console
+        }
+        Err(e) => {
+            tracing::warn!("SSH console log unavailable: {e}");
+            Arc::new(ConsoleCollector::new(send))
+        }
+    };
+    tokio::spawn(telemetry(app, device_id, session, cancel.clone()));
+    SshStreams { cancel, console }
+}
+
+/// Status the frontend shows for an SSH console stream.
+pub fn console_status(collector: &ConsoleCollector, enabled: bool) -> ConsoleLogStatusEvent {
+    ConsoleLogStatusEvent {
+        enabled,
+        level_mask: collector.get_level_mask(),
+    }
+}
+
+/// Keeps the tunnel open while the collector streams through it.
+async fn console_log(
+    app: AppHandle,
+    tunnel: capydeploy_hub_ssh::Tunnel,
+    console: Arc<ConsoleCollector>,
+    cancel: CancellationToken,
+) {
+    console.start().await;
+    let _ = app.emit("consolelog:status", console_status(&console, true));
+    cancel.cancelled().await;
+    console.stop().await;
+    drop(tunnel);
 }
 
 async fn telemetry(app: AppHandle, device_id: String, session: SshSession, cancel: CancellationToken) {

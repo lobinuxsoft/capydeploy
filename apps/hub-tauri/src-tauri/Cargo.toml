@@ -25,6 +25,7 @@ tauri-plugin-dialog = { workspace = true }
 
 # Workspace crates
 capydeploy-protocol = { workspace = true }
+capydeploy-console-log = { workspace = true }
 capydeploy-discovery = { workspace = true }
 capydeploy-hub-connection = { workspace = true }
 capydeploy-hub-deploy = { workspace = true }
