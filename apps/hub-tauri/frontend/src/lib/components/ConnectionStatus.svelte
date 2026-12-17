@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { connectionStatus } from '$lib/stores/connection';
+	import { connectionStatus, sshDevice } from '$lib/stores/connection';
 
 	let status = $derived($connectionStatus);
 
@@ -18,6 +18,12 @@
 		<span class="cd-status-connected">
 			{getPlatformIcon(status.platform)} {status.agentName}
 			<span class="text-xs font-normal opacity-70">({status.ips?.[0] || status.host}:{status.port})</span>
+		</span>
+	{:else if $sshDevice}
+		<span class="cd-pulse"></span>
+		<span class="cd-status-connected">
+			{$sshDevice.name}
+			<span class="text-xs font-normal opacity-70">(SSH {$sshDevice.host})</span>
 		</span>
 	{:else}
 		<div class="w-2 h-2 rounded-full bg-muted-foreground/50"></div>

@@ -7,6 +7,8 @@
 		size?: 'default' | 'sm' | 'lg' | 'icon';
 		class?: string;
 		disabled?: boolean;
+		/** Tooltip and accessible name; required for icon-only buttons. */
+		title?: string;
 		onclick?: () => void;
 		children: Snippet;
 	}
@@ -16,6 +18,7 @@
 		size = 'default',
 		class: className = '',
 		disabled = false,
+		title,
 		onclick,
 		children
 	}: Props = $props();
@@ -44,6 +47,8 @@
 	type="button"
 	class={cn(baseStyles, variants[variant], sizes[size], className)}
 	{disabled}
+	{title}
+	aria-label={title}
 	{onclick}
 >
 	{@render children()}

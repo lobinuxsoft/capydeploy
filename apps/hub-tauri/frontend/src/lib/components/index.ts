@@ -5,6 +5,7 @@ export { default as GameSetupList } from './GameSetupList.svelte';
 export { default as ArtworkSelector } from './ArtworkSelector.svelte';
 export { default as InstalledGames } from './InstalledGames.svelte';
 export { default as Settings } from './Settings.svelte';
+export { default as SshDevices } from './SshDevices.svelte';
 export { default as Telemetry } from './Telemetry.svelte';
 export { default as ConsoleLog } from './ConsoleLog.svelte';
 export { default as UpdateBanner } from './UpdateBanner.svelte';

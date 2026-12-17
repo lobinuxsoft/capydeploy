@@ -295,3 +295,30 @@ export interface UpdateProgress {
 	downloaded: number;
 	total: number | null;
 }
+
+// SSH devices (agentless transport)
+export interface SshDevice {
+	id: string;
+	name: string;
+	host: string;
+	port: number;
+	user: string;
+	keyPath: string;
+	installPath: string;
+}
+
+export type SshConnectResult =
+	| { status: 'connected' }
+	| { status: 'unknownHost'; fingerprint: string }
+	| { status: 'hostKeyChanged'; fingerprint: string };
+
+export interface SshStatus {
+	id: string;
+	name: string;
+	host: string;
+}
+
+export interface SshSteamState {
+	steamRunning: boolean;
+	debuggerEnabled: boolean;
+}

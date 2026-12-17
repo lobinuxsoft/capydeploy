@@ -27,6 +27,15 @@ pub enum DeployError {
     #[error("SteamGridDB error: {0}")]
     SteamGridDb(#[from] capydeploy_steamgriddb::client::Error),
 
+    #[error("Steam is not running on the device: open Steam there and try again")]
+    SteamNotRunning,
+
+    #[error("Steam's debugger is off on the device (missing .cef-enable-remote-debugging)")]
+    CefDisabled,
+
+    #[error("Steam's debugger is not listening yet: restart Steam on the device")]
+    CefNotListening,
+
     #[error("transfer error: {0}")]
     Transfer(#[from] capydeploy_transfer::TransferError),
 }
