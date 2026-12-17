@@ -3,13 +3,11 @@
 use tauri::State;
 
 use capydeploy_protocol::constants::MessageType;
-use capydeploy_protocol::messages::{
-    FsDeleteRequest, FsListRequest, FsListResponse, FsMkdirRequest, FsRenameRequest,
-};
+use capydeploy_protocol::messages::{FsDeleteRequest, FsListResponse, FsRenameRequest};
 
 use crate::state::HubState;
 
-use super::{FsTransferState, send_and_check};
+use super::{FsTransferState, list_remote, mkdir_remote, send_and_check, ssh};
 
 #[tauri::command]
 pub async fn fs_list(
@@ -17,24 +15,19 @@ pub async fn fs_list(
     path: String,
     show_hidden: bool,
 ) -> Result<FsListResponse, String> {
-    let mgr = state.connection_mgr.clone();
-    let req = FsListRequest { path, show_hidden };
-    let resp = mgr
-        .send_request(MessageType::FsList, Some(&req))
-        .await
-        .map_err(|e| e.to_string())?;
-    resp.parse_payload::<FsListResponse>()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "empty fs_list response".to_string())
+    list_remote(&state, &path, show_hidden).await
 }
 
 #[tauri::command]
 pub async fn fs_mkdir(state: State<'_, HubState>, path: String) -> Result<(), String> {
-    send_and_check(&state, MessageType::FsMkdir, Some(&FsMkdirRequest { path })).await
+    mkdir_remote(&state, &path).await
 }
 
 #[tauri::command]
 pub async fn fs_delete(state: State<'_, HubState>, path: String) -> Result<(), String> {
+    if let Some(session) = ssh::session(&state).await {
+        return ssh::delete(&session, &path).await;
+    }
     send_and_check(
         &state,
         MessageType::FsDelete,
@@ -49,6 +42,9 @@ pub async fn fs_rename(
     old_path: String,
     new_path: String,
 ) -> Result<(), String> {
+    if let Some(session) = ssh::session(&state).await {
+        return ssh::Remote::open(&session).await?.rename(&old_path, &new_path).await;
+    }
     send_and_check(
         &state,
         MessageType::FsRename,

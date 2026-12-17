@@ -8,15 +8,13 @@ use tauri_plugin_dialog::DialogExt;
 use tokio_util::sync::CancellationToken;
 
 use capydeploy_protocol::constants::MessageType;
-use capydeploy_protocol::messages::{
-    FsDownloadReadyResponse, FsDownloadRequest, FsListRequest, FsListResponse,
-};
+use capydeploy_protocol::messages::{FsDownloadReadyResponse, FsDownloadRequest};
 
 use crate::state::HubState;
 
 use super::{
     FsTransferState, agent_tcp_addr, count_remote_bytes, emit_progress, format_bytes,
-    get_remote_file_size,
+    get_remote_file_size, list_remote, ssh,
 };
 
 // ---------------------------------------------------------------------------
@@ -218,6 +216,12 @@ async fn download_single_file(
     if cancel.is_cancelled() {
         return Err("cancelled".to_string());
     }
+    if let Some(session) = ssh::session(state).await {
+        return ssh::Remote::open(&session)
+            .await?
+            .download(app, remote_path, local_file, base_transferred, total_bytes, cancel)
+            .await;
+    }
 
     let mgr = state.connection_mgr.clone();
     let req = FsDownloadRequest {
@@ -309,19 +313,7 @@ async fn download_directory_recursive(
         return Err("cancelled".to_string());
     }
 
-    let mgr = state.connection_mgr.clone();
-    let req = FsListRequest {
-        path: remote_dir.to_string(),
-        show_hidden: true,
-    };
-    let resp = mgr
-        .send_request(MessageType::FsList, Some(&req))
-        .await
-        .map_err(|e| e.to_string())?;
-    let listing = resp
-        .parse_payload::<FsListResponse>()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "empty fs_list response".to_string())?;
+    let listing = list_remote(state, remote_dir, true).await?;
 
     let mut count = 0u32;
     for entry in &listing.entries {

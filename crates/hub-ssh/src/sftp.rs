@@ -22,7 +22,7 @@ pub struct UploadItem {
 
 /// An open SFTP subsystem on a session.
 pub struct Sftp {
-    inner: SftpSession,
+    pub(crate) inner: SftpSession,
 }
 
 impl SshSession {

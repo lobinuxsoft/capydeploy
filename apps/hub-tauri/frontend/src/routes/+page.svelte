@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Tabs } from '$lib/components/ui';
 	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner } from '$lib/components';
-	import { connectionStatus, targetConnected } from '$lib/stores/connection';
+	import { connectionStatus, sshDevice, targetConnected } from '$lib/stores/connection';
 	import { telemetry } from '$lib/stores/telemetry';
 	import { consolelog } from '$lib/stores/consolelog';
 	import { EventsOn } from '$lib/wailsjs';
@@ -151,7 +151,7 @@
 						<Terminal class="w-4 h-4" />
 						Console
 					</button>
-					{#if $connectionStatus.capabilities.includes('file_browser')}
+					{#if $sshDevice || $connectionStatus.capabilities.includes('file_browser')}
 						<button
 							type="button"
 							onclick={() => openPopout({ label: POPOUT_LABELS.filebrowser, title: 'CapyDeploy - Files', url: '/filebrowser', width: 900, height: 600 })}

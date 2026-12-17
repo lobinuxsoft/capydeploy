@@ -8,11 +8,11 @@ use tauri_plugin_dialog::DialogExt;
 use tokio_util::sync::CancellationToken;
 
 use capydeploy_protocol::constants::MessageType;
-use capydeploy_protocol::messages::{FsMkdirRequest, FsUploadReadyResponse, FsUploadRequest};
+use capydeploy_protocol::messages::{FsUploadReadyResponse, FsUploadRequest};
 
 use crate::state::HubState;
 
-use super::{FsTransferState, agent_tcp_addr, emit_progress, format_bytes, send_and_check};
+use super::{FsTransferState, agent_tcp_addr, emit_progress, format_bytes, mkdir_remote, ssh};
 
 // ---------------------------------------------------------------------------
 // Commands
@@ -148,6 +148,12 @@ async fn upload_single_file_tcp(
     if cancel.is_cancelled() {
         return Err("cancelled".to_string());
     }
+    if let Some(session) = ssh::session(state).await {
+        return ssh::Remote::open(&session)
+            .await?
+            .upload(app, local_path, remote_dir, name, base_transferred, total_bytes, cancel)
+            .await;
+    }
 
     let mgr = state.connection_mgr.clone();
     let file_size = std::fs::metadata(local_path)
@@ -228,14 +234,7 @@ async fn upload_directory_recursive(
         .ok_or_else(|| "invalid directory name".to_string())?;
 
     let remote_dir = format!("{remote_parent}/{dir_name}");
-    send_and_check(
-        state,
-        MessageType::FsMkdir,
-        Some(&FsMkdirRequest {
-            path: remote_dir.clone(),
-        }),
-    )
-    .await?;
+    mkdir_remote(state, &remote_dir).await?;
 
     let mut count = 0u32;
     let entries = std::fs::read_dir(local_dir)
