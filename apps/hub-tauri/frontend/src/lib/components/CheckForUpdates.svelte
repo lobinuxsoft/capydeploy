@@ -1,13 +1,54 @@
 <script lang="ts">
-	// "Check for updates" button with an inline result. A newer version also
-	// shows the update banner at the top of the window.
+	// "Check for updates" button. A newer version also shows the update banner
+	// at the top of the window.
+	// - default: shows the result inline, under the button.
+	// - compact: always-visible header button; the result shows as a toast.
 	import { RefreshCw, CircleCheck, CircleAlert, Download } from 'lucide-svelte';
 	import { Button } from '$lib/components/ui';
+	import { toast } from '$lib/stores/toast';
 	import { updater } from '$lib/stores/updater.svelte';
 
+	let { compact = false }: { compact?: boolean } = $props();
+
 	const checking = $derived(updater.manualState === 'checking');
+
+	async function checkWithToast() {
+		await updater.manualCheck();
+		switch (updater.manualState) {
+			case 'up-to-date':
+				toast.success(
+					'You have the latest version',
+					updater.currentVersion ? `CapyDeploy v${updater.currentVersion}` : undefined
+				);
+				break;
+			case 'available':
+				if (updater.update)
+					toast.info(
+						`CapyDeploy v${updater.update.latestVersion} is available`,
+						'Use the Update button in the banner.'
+					);
+				break;
+			case 'unsupported':
+				toast.warning("This build can't update itself", updater.manualMessage);
+				break;
+			case 'error':
+				toast.error("Couldn't check for updates", updater.manualMessage);
+				break;
+		}
+	}
 </script>
 
+{#if compact}
+	<Button
+		variant="outline"
+		size="sm"
+		onclick={checkWithToast}
+		disabled={checking || updater.busy}
+	>
+		<RefreshCw class="mr-1.5 h-3.5 w-3.5 {checking ? 'animate-spin' : ''}" />
+		{checking ? 'Checking…' : 'Check for updates'}
+	</Button>
+{:else}
 <div class="space-y-2">
 	<Button
 		variant="outline"
@@ -49,3 +90,4 @@
 		{/if}
 	</div>
 </div>
+{/if}

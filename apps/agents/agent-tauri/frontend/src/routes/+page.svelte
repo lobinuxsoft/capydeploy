@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { StatusPanel, SteamInfo, ProgressOverlay, AuthorizedHubs, UpdateBanner } from '$lib/components';
+	import { StatusPanel, SteamInfo, ProgressOverlay, AuthorizedHubs, UpdateBanner, CheckForUpdates } from '$lib/components';
 </script>
 
 <ProgressOverlay />
@@ -15,6 +15,7 @@
 				<h1 class="cd-title">CapyDeploy Agent</h1>
 				<p class="cd-subtitle">Receive games from the Hub</p>
 			</div>
+			<CheckForUpdates compact />
 		</div>
 	</div>
 
