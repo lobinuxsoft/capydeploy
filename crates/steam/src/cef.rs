@@ -36,20 +36,24 @@ const ARTWORK_CLEAR_GAP: Duration = Duration::from_millis(500);
 const READY_POLL: Duration = Duration::from_secs(1);
 
 /// CEF artwork asset type constants (match Steam's internal enum).
+///
+/// These are the only real slots of `SetCustomArtworkForApp`. There is no icon
+/// slot: `4` lands on top of `3` and wipes the landscape capsule (#271).
 pub const CEF_ASSET_GRID_PORTRAIT: i32 = 0;
 pub const CEF_ASSET_HERO: i32 = 1;
 pub const CEF_ASSET_LOGO: i32 = 2;
 pub const CEF_ASSET_GRID_LANDSCAPE: i32 = 3;
-pub const CEF_ASSET_ICON: i32 = 4;
 
 /// Maps an artwork type string to its CEF asset constant.
+///
+/// `icon` has no slot and returns `None`: a shortcut's icon is the
+/// `{appid}_icon.<ext>` grid file plus the `icon` field in `shortcuts.vdf`.
 pub fn artwork_type_to_cef_asset(artwork_type: &str) -> Option<i32> {
     match artwork_type {
         "grid" => Some(CEF_ASSET_GRID_PORTRAIT),
         "banner" => Some(CEF_ASSET_GRID_LANDSCAPE),
         "hero" => Some(CEF_ASSET_HERO),
         "logo" => Some(CEF_ASSET_LOGO),
-        "icon" => Some(CEF_ASSET_ICON),
         _ => None,
     }
 }
@@ -507,7 +511,8 @@ mod tests {
         assert_eq!(artwork_type_to_cef_asset("banner"), Some(3));
         assert_eq!(artwork_type_to_cef_asset("hero"), Some(1));
         assert_eq!(artwork_type_to_cef_asset("logo"), Some(2));
-        assert_eq!(artwork_type_to_cef_asset("icon"), Some(4));
+        // No icon slot: 4 would overwrite the landscape (#271).
+        assert_eq!(artwork_type_to_cef_asset("icon"), None);
         assert_eq!(artwork_type_to_cef_asset("unknown"), None);
     }
 
