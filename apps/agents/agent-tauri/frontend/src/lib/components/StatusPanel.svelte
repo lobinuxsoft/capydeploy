@@ -2,6 +2,7 @@
 	import { browser } from '$app/environment';
 	import { Card, Badge, Button, Input, Toggle } from '$lib/components/ui';
 	import { GetStatus, GetVersion, SetAcceptConnections, DisconnectHub, SetName, GetInstallPath, SelectInstallPath, SetTelemetryEnabled, SetTelemetryInterval, SetConsoleLogEnabled, EventsOn, EventsOff } from '$lib/wailsjs';
+	import CheckForUpdates from './CheckForUpdates.svelte';
 	import type { AgentStatus, VersionInfo } from '$lib/types';
 	import { Monitor, Wifi, WifiOff, Unplug, Pencil, Check, X, Folder, FolderOpen, Key, Info, ChevronDown, ChevronRight, Activity, ChevronsUpDown, Terminal } from 'lucide-svelte';
 
@@ -286,6 +287,9 @@
 							<span class="cd-mono text-xs">{versionInfo.buildDate}</span>
 						</div>
 					{/if}
+					<div class="pt-2">
+						<CheckForUpdates />
+					</div>
 				</div>
 			{/if}
 		</div>

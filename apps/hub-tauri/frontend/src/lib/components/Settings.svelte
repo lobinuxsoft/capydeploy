@@ -12,6 +12,7 @@
 	import { browser } from '$app/environment';
 	import type { VersionInfo } from '$lib/types';
 	import { consoleColors, DEFAULT_COLORS, type ConsoleColors } from '$lib/stores/consolelog';
+	import CheckForUpdates from './CheckForUpdates.svelte';
 
 	let hubName = $state('');
 	let hubId = $state('');
@@ -315,5 +316,8 @@
 		{:else}
 			<span class="text-sm cd-text-disabled">Loading version info...</span>
 		{/if}
+		<div class="mt-4">
+			<CheckForUpdates />
+		</div>
 	</div>
 </div>
