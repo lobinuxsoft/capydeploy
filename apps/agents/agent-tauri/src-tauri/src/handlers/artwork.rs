@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use capydeploy_agent_server::{BinaryArtworkHeader, Sender};
 use capydeploy_protocol::constants::MessageType;
 use capydeploy_protocol::envelope::Message;
@@ -6,6 +8,49 @@ use capydeploy_protocol::messages;
 use crate::handler::TauriAgentHandler;
 use crate::helpers::{ext_from_content_type, parse_artwork_type};
 use crate::state::PendingArtwork;
+
+/// Same backoff as the Decky plugin and the SSH path: Steam flushes new shortcuts late.
+const ICON_RETRIES: u32 = 5;
+const ICON_RETRY_BASE: Duration = Duration::from_secs(1);
+
+/// Applies a shortcut icon the way Steam reads it: `{appid}_icon.<ext>` in the
+/// grid dir plus the `icon` field in shortcuts.vdf.
+///
+/// Never through `SetCustomArtworkForApp`: it has no icon slot, and `4` lands on
+/// the landscape capsule (#271). The file is written now; shortcuts.vdf is patched
+/// in the background, since a just-created shortcut may not be on disk yet.
+fn apply_shortcut_icon(app_id: u32, data: &[u8], ext: &str) -> Result<(), String> {
+    let users = capydeploy_steam::get_users().map_err(|e| e.to_string())?;
+    let user_id = users
+        .first()
+        .map(|u| u.id.clone())
+        .ok_or_else(|| "no Steam users found".to_string())?;
+    let sm = capydeploy_steam::ShortcutManager::new().map_err(|e| e.to_string())?;
+    let icon_path = sm
+        .save_icon(&user_id, app_id, data, ext)
+        .map_err(|e| e.to_string())?
+        .to_string_lossy()
+        .into_owned();
+
+    tokio::spawn(async move {
+        for attempt in 0..ICON_RETRIES {
+            match sm.set_shortcut_icon(&user_id, app_id, &icon_path) {
+                Ok(true) => {
+                    tracing::info!("Set shortcut icon: appID={app_id}, path={icon_path}");
+                    return;
+                }
+                Ok(false) => {}
+                Err(e) => tracing::warn!("failed to set icon in shortcuts.vdf: {e}"),
+            }
+            tokio::time::sleep(ICON_RETRY_BASE * 2u32.pow(attempt)).await;
+        }
+        tracing::warn!(
+            "shortcut {app_id} never reached shortcuts.vdf; icon saved at {icon_path}, \
+             applies after a Steam restart"
+        );
+    });
+    Ok(())
+}
 
 impl TauriAgentHandler {
     pub(crate) async fn handle_binary_artwork(
@@ -73,6 +118,9 @@ impl TauriAgentHandler {
         let ext = ext_from_content_type(&header.content_type);
 
         let result = (|| -> Result<(), String> {
+            if art_type == capydeploy_steam::ArtworkType::Icon {
+                return apply_shortcut_icon(header.app_id, &data, ext);
+            }
             let users = capydeploy_steam::get_users().map_err(|e| e.to_string())?;
             let user = users
                 .first()
@@ -117,6 +165,7 @@ impl TauriAgentHandler {
 
     /// Applies buffered pending artwork for a given app_id.
     /// Applies pending artwork via CEF API (instant), with filesystem fallback.
+    /// The icon has no CEF slot and always goes through [`apply_shortcut_icon`].
     ///
     /// Spawns a background task so the handler doesn't block waiting for
     /// multiple sequential CEF calls.
@@ -127,6 +176,14 @@ impl TauriAgentHandler {
             let cef = capydeploy_steam::CefClient::new();
 
             for pa in &artwork_items {
+                if pa.artwork_type == "icon" {
+                    let ext = ext_from_content_type(&pa.content_type);
+                    if let Err(e) = apply_shortcut_icon(app_id, &pa.data, ext) {
+                        tracing::warn!("failed to apply icon for appID {app_id}: {e}");
+                    }
+                    continue;
+                }
+
                 let asset_type = match capydeploy_steam::artwork_type_to_cef_asset(&pa.artwork_type)
                 {
                     Some(t) => t,
