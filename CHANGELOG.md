@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.5.1](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.0...v1.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **agent:** apply the icon through shortcuts.vdf, not CEF slot 4 ([60ed8d2](https://github.com/lobinuxsoft/capydeploy/commit/60ed8d23a1ab94648c59b04225f2527bf421ff01)), closes [#271](https://github.com/lobinuxsoft/capydeploy/issues/271)
+* **agent:** apply the icon through shortcuts.vdf, not CEF slot 4 ([#271](https://github.com/lobinuxsoft/capydeploy/issues/271)) ([2c5287e](https://github.com/lobinuxsoft/capydeploy/commit/2c5287e5969ff0add71dcfcfa5d7555507c278ae))
+* **decky:** bump submodule to v1.4.1 ([a3c9b0f](https://github.com/lobinuxsoft/capydeploy/commit/a3c9b0f3f69e039b67f23ee0a310639b483a73a2))
+* keep the landscape artwork when applying a game icon ([4120a01](https://github.com/lobinuxsoft/capydeploy/commit/4120a010df3cd8eb18264acccf9e909d6da4a615))
+
 ## [1.5.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.4.0...v1.5.0) (2026-12-18)
 
 
