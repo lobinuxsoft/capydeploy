@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.5.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.4.0...v1.5.0) (2026-12-18)
+
+
+### Features
+
+* **decky:** bump submodule to v1.4.0 ([8f61e05](https://github.com/lobinuxsoft/capydeploy/commit/8f61e059414951d27d926b64ddd63c63f919ee47))
+* manual update check in Hub, Agent and Decky plugin ([a3a61a2](https://github.com/lobinuxsoft/capydeploy/commit/a3a61a223999e7e5164ba4a648466e025fc1a422))
+* **updater:** add "Check for updates" button to Hub and Agent ([265a8e1](https://github.com/lobinuxsoft/capydeploy/commit/265a8e150921e091e2f9f1782324afd91e1210b3))
+* **updater:** always-visible Check for updates button in the header ([2cc0dfc](https://github.com/lobinuxsoft/capydeploy/commit/2cc0dfc7a6f836bba5e529ef57e1965aa8eeb7a9))
+
 ## [1.4.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.3.1...v1.4.0) (2026-12-17)
 
 
