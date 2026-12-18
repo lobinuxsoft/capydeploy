@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Tabs } from '$lib/components/ui';
-	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner } from '$lib/components';
+	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner, CheckForUpdates } from '$lib/components';
 	import { connectionStatus, sshDevice, targetConnected } from '$lib/stores/connection';
 	import { telemetry } from '$lib/stores/telemetry';
 	import { consolelog } from '$lib/stores/consolelog';
@@ -105,6 +105,7 @@
 				<h1 class="cd-title">CapyDeploy Hub</h1>
 				<p class="cd-subtitle">Manage and deploy games to your devices</p>
 			</div>
+			<CheckForUpdates compact />
 			<ConnectionStatus />
 		</div>
 	</div>
