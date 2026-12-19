@@ -84,6 +84,56 @@ async fn download_verifies_hash_and_reports_progress() {
     assert_eq!(seen.last(), Some(&(100_000, Some(100_000))));
 }
 
+/// Serves `body` with no Content-Length, closing the connection to end it.
+async fn serve_without_length(body: Vec<u8>) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let Ok((mut sock, _)) = listener.accept().await else {
+            return;
+        };
+        let mut buf = [0u8; 4096];
+        let mut req = Vec::new();
+        while !req.windows(4).any(|w| w == b"\r\n\r\n") {
+            let n = sock.read(&mut buf).await.unwrap_or(0);
+            if n == 0 {
+                return;
+            }
+            req.extend_from_slice(&buf[..n]);
+        }
+        let _ = sock
+            .write_all(b"HTTP/1.1 200 X\r\nConnection: close\r\n\r\n")
+            .await;
+        let _ = sock.write_all(&body).await;
+        let _ = sock.shutdown().await;
+    });
+    format!("http://{addr}")
+}
+
+#[tokio::test]
+async fn download_without_length_reports_the_end() {
+    let body = vec![3u8; 50_000];
+    let base = serve_without_length(body.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("f");
+    let seen = Mutex::new(Vec::new());
+    let progress = |d: u64, t: Option<u64>| seen.lock().unwrap().push((d, t));
+
+    download_verified(
+        &reqwest::Client::new(),
+        &format!("{base}/f"),
+        &dest,
+        &sha(&body),
+        &progress,
+    )
+    .await
+    .unwrap();
+
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.first(), Some(&(0, None)));
+    assert_eq!(seen.last(), Some(&(50_000, Some(50_000))));
+}
+
 #[tokio::test]
 async fn download_with_wrong_hash_is_removed() {
     let base = serve(b"tampered".to_vec(), 200).await;
