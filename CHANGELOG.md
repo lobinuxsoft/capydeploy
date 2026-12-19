@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.2](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.1...v1.5.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **agent:** portada vertical y arte apaisado en los archivos correctos ([c2ed96c](https://github.com/lobinuxsoft/capydeploy/commit/c2ed96c21058af088e8a037590603f685c452bbc))
+* **agent:** write the vertical cover and landscape art to the right files ([cbd89b6](https://github.com/lobinuxsoft/capydeploy/commit/cbd89b66bddb277f17829d2727f1f0ee8cb6a1e4)), closes [#283](https://github.com/lobinuxsoft/capydeploy/issues/283)
+* keep the vertical cover and landscape art in their own slots ([6664d2b](https://github.com/lobinuxsoft/capydeploy/commit/6664d2bbfd51bb6b464d3fb8bc7ab9889d26cf95))
+
 ## [1.5.1](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.0...v1.5.1) (2026-12-18)
 
 
