@@ -10,6 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 use tokio::sync::Mutex;
 
+use crate::progress::ProgressThrottle;
 use crate::{App, UpdateInfo, Updater};
 
 /// Event carrying [`ProgressDto`] while an update downloads.
@@ -110,12 +111,11 @@ async fn run_install(app: &AppHandle, state: &UpdateState) -> Result<(), String>
 
     tracing::info!(to = %info.latest_version, asset = %info.asset_name, "installing update");
     let emitter = app.clone();
-    let last = std::sync::atomic::AtomicU64::new(0);
+    let throttle = ProgressThrottle::default();
     let progress = move |downloaded: u64, total: Option<u64>| {
-        // Emit at most every 256 KiB plus the final chunk.
-        let prev = last.load(Ordering::Relaxed);
-        if downloaded == 0 || downloaded - prev >= 256 * 1024 || Some(downloaded) == total {
-            last.store(downloaded, Ordering::Relaxed);
+        // A few events per second keep the bar moving; one per chunk floods
+        // the webview and the bar's animation never catches up.
+        if throttle.should_send(downloaded, total) {
             let _ = emitter.emit(PROGRESS_EVENT, ProgressDto { downloaded, total });
         }
     };

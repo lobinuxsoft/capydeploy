@@ -9,8 +9,10 @@
 	import { updater } from '$lib/stores/updater.svelte';
 
 	const percent = $derived(
-		updater.total ? Math.round((updater.downloaded / updater.total) * 100) : 0
+		updater.total ? Math.min(100, Math.round((updater.downloaded / updater.total) * 100)) : 0
 	);
+	// Download done: the app is verifying and swapping files, then restarts.
+	const downloadDone = $derived(!!updater.total && updater.downloaded >= updater.total);
 
 	function formatMB(bytes: number): string {
 		return (bytes / (1024 * 1024)).toFixed(1);
@@ -53,7 +55,7 @@
 		{:else if updater.phase === 'installing'}
 			<div class="space-y-2">
 				<div class="flex items-center justify-between">
-					<span>Downloading v{update.latestVersion}…</span>
+					<span>{downloadDone ? 'Installing' : 'Downloading'} v{update.latestVersion}…</span>
 					<span class="text-muted-foreground cd-mono">
 						{#if updater.total}{formatMB(updater.downloaded)} / {formatMB(updater.total)} MB ({percent}%){:else}{formatMB(updater.downloaded)} MB{/if}
 					</span>
