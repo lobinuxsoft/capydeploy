@@ -7,6 +7,7 @@
 //! installed, verifies its SHA-256 and replaces itself.
 
 pub mod install;
+pub mod progress;
 pub mod release;
 pub mod target;
 #[cfg(feature = "tauri")]

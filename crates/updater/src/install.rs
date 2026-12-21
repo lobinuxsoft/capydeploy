@@ -108,6 +108,10 @@ pub async fn download_verified(
         downloaded += chunk.len() as u64;
         progress(downloaded, total);
     }
+    if total.is_none() {
+        // Without Content-Length the UI cannot tell the download ended.
+        progress(downloaded, Some(downloaded));
+    }
     file.flush().await?;
     file.sync_all().await?;
     drop(file);
