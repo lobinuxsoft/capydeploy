@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.3](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.2...v1.5.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* download bar follows the update download ([d8757af](https://github.com/lobinuxsoft/capydeploy/commit/d8757af70fde9096f49d2695c565ef846a340c61))
+* **updater:** la barra de descarga avanza mientras se descarga la actualización ([91aa647](https://github.com/lobinuxsoft/capydeploy/commit/91aa647aba5e842701ae783539b4bd4f2b741a5c))
+* **updater:** la barra de descarga avanza mientras se descarga la actualización ([cf5d229](https://github.com/lobinuxsoft/capydeploy/commit/cf5d229b95f025af328d7737ea55cc89ae7eea2a)), closes [#287](https://github.com/lobinuxsoft/capydeploy/issues/287)
+
 ## [1.5.2](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.1...v1.5.2) (2026-12-19)
 
 
