@@ -10,3 +10,6 @@ capydeploy-steam = { workspace = true }
 capydeploy-discovery = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[lints]
+workspace = true

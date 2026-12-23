@@ -41,32 +41,47 @@ impl ProgressTracker {
 
     /// Registers a progress callback.
     pub fn on_progress(&self, callback: ProgressCallback) {
-        let mut inner = self.inner.write().unwrap();
+        let mut inner = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         inner.callbacks.push(callback);
     }
 
     /// Begins tracking a session.
     pub fn track(&self, session: Arc<UploadSession>) {
         let id = session.id();
-        let mut inner = self.inner.write().unwrap();
+        let mut inner = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         inner.sessions.insert(id, session);
     }
 
     /// Stops tracking a session.
     pub fn untrack(&self, session_id: &str) {
-        let mut inner = self.inner.write().unwrap();
+        let mut inner = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         inner.sessions.remove(session_id);
     }
 
     /// Returns a tracked session by ID.
     pub fn get_session(&self, session_id: &str) -> Option<Arc<UploadSession>> {
-        let inner = self.inner.read().unwrap();
+        let inner = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         inner.sessions.get(session_id).cloned()
     }
 
     /// Sends a one-time progress notification for a session.
     pub fn notify_progress(&self, session_id: &str) {
-        let inner = self.inner.read().unwrap();
+        let inner = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(session) = inner.sessions.get(session_id) {
             let progress = session.progress();
             for cb in &inner.callbacks {
@@ -81,7 +96,10 @@ impl ProgressTracker {
     pub fn start(&self) {
         let (tx, mut rx) = tokio::sync::oneshot::channel();
         {
-            let mut stop = self.stop.lock().unwrap();
+            let mut stop = self
+                .stop
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             // Stop any existing task.
             drop(stop.take());
             *stop = Some(tx);
@@ -90,7 +108,9 @@ impl ProgressTracker {
         let inner = Arc::clone(&self.inner);
         tokio::spawn(async move {
             let interval = {
-                let i = inner.read().unwrap();
+                let i = inner
+                    .read()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 i.interval
             };
             let mut ticker = tokio::time::interval(interval);
@@ -98,7 +118,7 @@ impl ProgressTracker {
             loop {
                 tokio::select! {
                     _ = ticker.tick() => {
-                        let i = inner.read().unwrap();
+                        let i = inner.read().unwrap_or_else(std::sync::PoisonError::into_inner);
                         for session in i.sessions.values() {
                             if session.is_active() {
                                 let progress = session.progress();
@@ -118,7 +138,10 @@ impl ProgressTracker {
 
     /// Stops the periodic notification task.
     pub fn stop(&self) {
-        let mut stop = self.stop.lock().unwrap();
+        let mut stop = self
+            .stop
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         // Dropping the sender signals the task to exit.
         drop(stop.take());
     }
@@ -161,7 +184,10 @@ impl SpeedCalculator {
 
     /// Records a sample of `bytes` transferred at the current instant.
     pub fn add_sample(&self, bytes: i64) {
-        let mut s = self.inner.lock().unwrap();
+        let mut s = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let now = Instant::now();
         s.samples.push(SpeedSample {
             bytes,
@@ -183,7 +209,10 @@ impl SpeedCalculator {
     ///
     /// Returns 0.0 if fewer than 2 samples.
     pub fn bytes_per_second(&self) -> f64 {
-        let s = self.inner.lock().unwrap();
+        let s = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if s.samples.len() < 2 {
             return 0.0;
         }
@@ -213,7 +242,10 @@ impl SpeedCalculator {
 
     /// Clears all recorded samples.
     pub fn reset(&self) {
-        let mut s = self.inner.lock().unwrap();
+        let mut s = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.samples.clear();
     }
 }

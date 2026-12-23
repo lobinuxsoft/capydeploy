@@ -17,6 +17,10 @@ use crate::types::{
 };
 
 /// Main event loop that bridges Rust events to the Tauri frontend.
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "pre-existing; split it when this function is next changed (#260)"
+)]
 pub async fn event_loop(handle: AppHandle, mgr: Arc<ConnectionManager>) {
     let Some(mut rx) = mgr.take_events().await else {
         warn!("events already taken");

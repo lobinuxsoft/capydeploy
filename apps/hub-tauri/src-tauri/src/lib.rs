@@ -150,8 +150,15 @@ pub fn run() {
             commands::filesystem::upload::fs_upload,
             commands::filesystem::upload::fs_upload_local,
         ])
-        .build(tauri::generate_context!())
-        .expect("error building tauri application");
+        .build(tauri::generate_context!());
+    let app = match app {
+        Ok(app) => app,
+        Err(e) => {
+            tracing::error!("error building tauri application: {e}");
+            eprintln!("error building tauri application: {e}");
+            std::process::exit(1);
+        }
+    };
 
     app.run(move |_handle, event| {
         if let tauri::RunEvent::Exit = event {

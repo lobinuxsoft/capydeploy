@@ -64,7 +64,10 @@ impl UploadSession {
 
     /// Marks the session as in-progress.
     pub fn start(&self) {
-        let mut s = self.inner.write().unwrap();
+        let mut s = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.status = UploadStatus::InProgress;
         let now = Instant::now();
         s.started_at = Some(now);
@@ -73,7 +76,10 @@ impl UploadSession {
 
     /// Records progress: adds transferred bytes and updates the chunk offset.
     pub fn add_progress(&self, bytes: i64, file_path: &str, offset: i64) {
-        let mut s = self.inner.write().unwrap();
+        let mut s = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.transferred_bytes += bytes;
         s.chunk_offsets
             .insert(file_path.to_string(), offset + bytes);
@@ -82,7 +88,10 @@ impl UploadSession {
 
     /// Marks the session as completed.
     pub fn complete(&self) {
-        let mut s = self.inner.write().unwrap();
+        let mut s = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.status = UploadStatus::Completed;
         let now = Instant::now();
         s.completed_at = Some(now);
@@ -91,7 +100,10 @@ impl UploadSession {
 
     /// Marks the session as failed with an error message.
     pub fn fail(&self, err: &str) {
-        let mut s = self.inner.write().unwrap();
+        let mut s = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.status = UploadStatus::Failed;
         s.error = err.to_string();
         let now = Instant::now();
@@ -101,7 +113,10 @@ impl UploadSession {
 
     /// Marks the session as cancelled.
     pub fn cancel(&self) {
-        let mut s = self.inner.write().unwrap();
+        let mut s = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.status = UploadStatus::Cancelled;
         let now = Instant::now();
         s.completed_at = Some(now);
@@ -110,7 +125,10 @@ impl UploadSession {
 
     /// Returns current progress as a protocol-compatible struct.
     pub fn progress(&self) -> UploadProgress {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let current_file = if s.current_file_index < s.files.len() {
             s.files[s.current_file_index].relative_path.clone()
         } else {
@@ -130,55 +148,82 @@ impl UploadSession {
 
     /// Returns the last confirmed byte offset for a given file (0 if never written).
     pub fn get_resume_offset(&self, file_path: &str) -> i64 {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.chunk_offsets.get(file_path).copied().unwrap_or(0)
     }
 
     /// Returns all resume offsets (file_path -> byte offset).
     pub fn get_all_resume_offsets(&self) -> HashMap<String, i64> {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.chunk_offsets.clone()
     }
 
     /// Returns `true` if the session is pending or in-progress.
     pub fn is_active(&self) -> bool {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         matches!(s.status, UploadStatus::Pending | UploadStatus::InProgress)
     }
 
     /// Returns the session ID.
     pub fn id(&self) -> String {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.id.clone()
     }
 
     /// Returns the upload configuration.
     pub fn config(&self) -> UploadConfig {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.config.clone()
     }
 
     /// Returns the current status.
     pub fn status(&self) -> UploadStatus {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.status.clone()
     }
 
     /// Returns total bytes to transfer.
     pub fn total_bytes(&self) -> i64 {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.total_bytes
     }
 
     /// Returns bytes transferred so far.
     pub fn transferred_bytes(&self) -> i64 {
-        let s = self.inner.read().unwrap();
+        let s = self
+            .inner
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.transferred_bytes
     }
 
     /// Sets the current file index being transferred.
     pub fn set_current_file_index(&self, index: usize) {
-        let mut s = self.inner.write().unwrap();
+        let mut s = self
+            .inner
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         s.current_file_index = index;
         s.updated_at = Instant::now();
     }

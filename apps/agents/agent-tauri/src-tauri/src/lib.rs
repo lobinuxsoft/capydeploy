@@ -40,7 +40,9 @@ pub fn run() {
     let telem_ws = hub_sender.clone();
     let telemetry_collector = Arc::new(capydeploy_telemetry::Collector::new(Box::new(
         move |data| {
-            let sender = telem_ws.lock().unwrap();
+            let sender = telem_ws
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(ws) = sender.as_ref() {
                 let id = uuid::Uuid::new_v4().to_string();
                 if let Ok(msg) = Message::new(id, MessageType::TelemetryData, Some(&data))
@@ -56,7 +58,9 @@ pub fn run() {
     let cl_ws = hub_sender.clone();
     let console_log_collector = Arc::new(capydeploy_console_log::Collector::new(Box::new(
         move |batch| {
-            let sender = cl_ws.lock().unwrap();
+            let sender = cl_ws
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(ws) = sender.as_ref() {
                 let id = uuid::Uuid::new_v4().to_string();
                 if let Ok(msg) = Message::new(id, MessageType::ConsoleLogData, Some(&batch))
@@ -74,7 +78,9 @@ pub fn run() {
         let gl_ws = hub_sender.clone();
         Arc::new(capydeploy_game_log::LogTailer::new(Box::new(
             move |app_id, entries| {
-                let sender = gl_ws.lock().unwrap();
+                let sender = gl_ws
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if let Some(ws) = sender.as_ref() {
                     let batch = capydeploy_protocol::console_log::ConsoleLogBatch {
                         entries,
@@ -169,8 +175,15 @@ pub fn run() {
             // Files
             commands::files::select_install_path,
         ])
-        .build(tauri::generate_context!())
-        .expect("error building tauri application");
+        .build(tauri::generate_context!());
+    let app = match app {
+        Ok(app) => app,
+        Err(e) => {
+            tracing::error!("error building tauri application: {e}");
+            eprintln!("error building tauri application: {e}");
+            std::process::exit(1);
+        }
+    };
 
     app.run(move |_handle, event| {
         if let tauri::RunEvent::Exit = event {

@@ -44,7 +44,11 @@ pub async fn revoke_hub(
             *hub = None;
             drop(hub);
 
-            let sender = state.hub_sender.lock().unwrap().take();
+            let sender = state
+                .hub_sender
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
             if let Some(ws) = &sender {
                 ws.disconnect();
             }

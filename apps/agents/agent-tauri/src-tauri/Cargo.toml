@@ -51,3 +51,6 @@ thiserror = { workspace = true }
 anyhow = "1"
 rand = "0.8"
 if-addrs = { workspace = true }
+
+[lints]
+workspace = true

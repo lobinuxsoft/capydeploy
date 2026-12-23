@@ -4,52 +4,76 @@
 
 | Version | Supported |
 |---------|-----------|
-| Latest | Yes |
-| Older | No |
+| Latest  | Yes       |
+| Older   | No        |
 
-As an early-stage project, only the latest version receives updates.
+Only the latest release receives fixes. The Hub and the Agent offer updates
+from GitHub Releases, so a fix reaches users through the normal update.
 
-## Reporting a Concern
+## Reporting a Vulnerability
 
-If you discover a potential security issue, please report it responsibly:
+Please report privately, not in a public issue:
 
-1. **Do NOT** open a public issue
-2. **Do** contact the maintainer privately via [GitHub Discussions](https://github.com/lobinuxsoft/capydeploy/discussions) (private message) or email
-3. Include as much detail as possible to help reproduce and understand the issue
+1. Open the repository's **Security** tab and choose **Report a vulnerability**
+   (GitHub private vulnerability reporting).
+2. Include the version, the platform (Linux, Windows, Steam Deck), what you
+   sent or opened, and what happened.
 
-## Response Timeline
+Expected response:
 
-- **Acknowledgment**: Within 72 hours
-- **Initial assessment**: Within 1 week
-- **Resolution timeline**: Depends on complexity, communicated after assessment
+- **Acknowledgment**: within 72 hours
+- **Initial assessment**: within 1 week
+- **Fix**: depends on complexity; the timeline is shared after the assessment
 
 ## Scope
 
-This policy applies to:
-- The CapyDeploy application code
-- WebSocket connection handling
+- Hub and Agent application code (Tauri apps under `apps/`)
+- WebSocket messages between Hub and Agent (`crates/protocol`, `crates/agent-server`, `crates/hub-connection`)
+- TCP file transfer channel (`crates/data-channel`, `crates/transfer`)
 - mDNS discovery and pairing
-- Steam shortcut management
-- Embedded binaries
+- Steam shortcut and artwork management (`crates/steam`)
+- The self-updater (`crates/updater`)
 
-**Out of scope**:
-- Third-party dependencies (Wails upstream) - report to their respective projects
-- User-provided device configurations
-- Remote device security
+Out of scope: vulnerabilities in third-party dependencies (report them
+upstream), user-provided device configuration, and the security of the remote
+device itself.
 
-## Security Considerations
+## How the code defends itself
 
-This application handles:
-- **Pairing tokens**: Stored locally in config file with restricted permissions
-- **Remote connections**: WebSocket to mDNS-discovered devices on the local network
-- **Steam shortcuts**: Modification of Steam configuration on remote devices
+- **No panics on outside input.** Every crate denies `unwrap`, `expect` and
+  `panic!` outside tests (`[workspace.lints.clippy]` in `Cargo.toml`), so a
+  malformed message, file or archive ends in an error instead of a crash.
+- **Fuzzing.** `fuzz/` holds `cargo-fuzz` targets for the parts that read
+  outside data: `steam_vdf` (`shortcuts.vdf`), `data_channel_wire` (TCP file
+  transfer framing) and `protocol_envelope` (Hub/Agent WebSocket JSON and
+  binary frames). Run them with `cargo +nightly fuzz run <target>` from the
+  repository root; see `fuzz/README.md`.
+- **Dependency audit.** `cargo audit` is clean apart from the advisories listed
+  below, each with its reason (also recorded in `.cargo/audit.toml`).
+- **CI hardening.** GitHub Actions are pinned by commit SHA and workflows
+  default to `permissions: contents: read`; only the release jobs get write
+  access.
 
-### Best Practices for Users
+## Current limitations
 
-1. Only pair with devices you trust on your local network
-2. Keep your config file secure (default: user-only permissions)
-3. Keep the application updated
+- **Pairing and traffic stay on the local network.** Hub and Agent talk over
+  plain WebSocket (`ws://`) and TCP on the LAN. A pairing token authenticates the Hub,
+  but the traffic is not encrypted. Only pair devices on a network you trust.
+- **Pairing tokens** are stored in the user's config directory as plain JSON
+  (`capydeploy-hub/tokens.json` on the Hub). Anyone who can read that user's
+  files can read them.
+- **Steam configuration** (`shortcuts.vdf`, artwork) is modified on the remote
+  device by the Agent with the user's own permissions.
+- **Release downloads** are checked against the published SHA-256 checksums;
+  release assets are not signed.
+
+### Accepted `cargo audit` findings
+
+| Advisory | Crate | Kind | Why it stays |
+|----------|-------|------|--------------|
+| RUSTSEC-2026-0543 | `chrono` | unmaintained | Only stamps a paired Hub's "last seen" time in the Agent. Replacing it changes the stored timestamp format, so it is left for a separate change. No vulnerability is reported. |
 
 ## Recognition
 
-Contributors who responsibly report valid issues will be credited in release notes (unless they prefer anonymity).
+Contributors who responsibly report valid issues will be credited in the
+release notes, unless they prefer to stay anonymous.

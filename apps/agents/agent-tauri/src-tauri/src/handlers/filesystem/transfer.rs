@@ -59,7 +59,17 @@ impl TauriAgentHandler {
                 return;
             }
         };
-        let tcp_port = listener.local_addr().unwrap().port();
+        let tcp_port = match listener.local_addr() {
+            Ok(addr) => addr.port(),
+            Err(e) => {
+                let _ = sender.send_error(
+                    &msg,
+                    constants::WS_ERR_CODE_INTERNAL,
+                    &format!("failed to read TCP address: {e}"),
+                );
+                return;
+            }
+        };
         let tcp_token = capydeploy_data_channel::generate_token();
 
         let resp = messages::FsDownloadReadyResponse {

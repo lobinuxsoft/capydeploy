@@ -31,6 +31,10 @@ fn cached_paths() -> &'static SysfsPaths {
     PATHS.get_or_init(resolve_paths)
 }
 
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "pre-existing; split it when this function is next changed (#260)"
+)]
 fn resolve_paths() -> SysfsPaths {
     let mut paths = SysfsPaths {
         cpu_temp: None,
