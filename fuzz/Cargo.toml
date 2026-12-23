@@ -1,0 +1,43 @@
+[package]
+name = "capydeploy-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Not part of the main workspace: cargo-fuzz needs nightly and its own lockfile.
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tokio = { version = "1", features = ["rt", "io-util"] }
+serde_json = { version = "1", features = ["raw_value"] }
+capydeploy-protocol = { path = "../crates/protocol" }
+capydeploy-steam = { path = "../crates/steam" }
+capydeploy-data-channel = { path = "../crates/data-channel" }
+capydeploy-agent-server = { path = "../crates/agent-server" }
+
+[[bin]]
+name = "steam_vdf"
+path = "fuzz_targets/steam_vdf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "data_channel_wire"
+path = "fuzz_targets/data_channel_wire.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "protocol_envelope"
+path = "fuzz_targets/protocol_envelope.rs"
+test = false
+doc = false
+bench = false

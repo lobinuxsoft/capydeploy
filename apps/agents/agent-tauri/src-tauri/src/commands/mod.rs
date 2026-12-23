@@ -48,7 +48,10 @@ pub async fn emit_status(app: &AppHandle, state: &Arc<AgentState>) {
 
 /// Sends a push event to the connected Hub over WebSocket.
 fn send_hub_event<T: serde::Serialize>(state: &AgentState, msg_type: MessageType, payload: &T) {
-    let sender = state.hub_sender.lock().unwrap();
+    let sender = state
+        .hub_sender
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(ws) = sender.as_ref() {
         let id = uuid::Uuid::new_v4().to_string();
         match Message::new(id, msg_type.clone(), Some(payload)) {

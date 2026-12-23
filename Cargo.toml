@@ -1,4 +1,5 @@
 [workspace]
+exclude = ["fuzz"]
 members = [
     "crates/protocol",
     "crates/steam",
@@ -75,3 +76,16 @@ tokio-tungstenite = "0.26"
 futures-util = "0.3"
 tracing = "0.1"
 uuid = { version = "1", features = ["v4"] }
+
+# Lints for every crate (each member opts in with `[lints] workspace = true`).
+# Panics are denied outside tests: input from files or the network must end
+# in an error, not a crash. `clippy.toml` allows them inside tests.
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
