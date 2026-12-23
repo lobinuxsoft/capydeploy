@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.4](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.3...v1.5.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* harden Rust code and Decky plugin input handling ([#294](https://github.com/lobinuxsoft/capydeploy/issues/294)) ([6399278](https://github.com/lobinuxsoft/capydeploy/commit/63992785b8b11c97a3f3619e8bf08d46903d2406))
+
 ## [1.5.3](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.2...v1.5.3) (2026-12-21)
 
 
