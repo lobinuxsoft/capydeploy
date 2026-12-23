@@ -39,13 +39,20 @@ impl TokenStore {
 
     /// Returns the token for an Agent, if any.
     pub fn get_token(&self, agent_id: &str) -> Option<String> {
-        self.tokens.read().unwrap().get(agent_id).cloned()
+        self.tokens
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(agent_id)
+            .cloned()
     }
 
     /// Saves a token for an Agent.
     pub fn save_token(&self, agent_id: &str, token: &str) -> Result<(), PairingError> {
         {
-            let mut map = self.tokens.write().unwrap();
+            let mut map = self
+                .tokens
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             map.insert(agent_id.to_string(), token.to_string());
         }
         self.persist()
@@ -54,7 +61,10 @@ impl TokenStore {
     /// Removes a token for an Agent.
     pub fn remove_token(&self, agent_id: &str) -> Result<(), PairingError> {
         {
-            let mut map = self.tokens.write().unwrap();
+            let mut map = self
+                .tokens
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             map.remove(agent_id);
         }
         self.persist()
@@ -62,12 +72,20 @@ impl TokenStore {
 
     /// Returns all stored Agent IDs.
     pub fn agent_ids(&self) -> Vec<String> {
-        self.tokens.read().unwrap().keys().cloned().collect()
+        self.tokens
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .keys()
+            .cloned()
+            .collect()
     }
 
     /// Writes the current tokens to disk.
     fn persist(&self) -> Result<(), PairingError> {
-        let map = self.tokens.read().unwrap();
+        let map = self
+            .tokens
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let json = serde_json::to_string_pretty(&*map)?;
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent)?;

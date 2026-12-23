@@ -205,7 +205,10 @@ impl Client {
         };
 
         // Update or add agent
-        let mut agents = self.agents.write().unwrap();
+        let mut agents = self
+            .agents
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let event_type = if let Some(existing) = agents.get_mut(&agent_info.id) {
             existing.last_seen = Some(now);
             existing.ips = agent.ips.clone();
@@ -227,7 +230,10 @@ impl Client {
 
     /// Removes agents that haven't been seen recently.
     async fn prune_stale_agents(&self) {
-        let mut agents = self.agents.write().unwrap();
+        let mut agents = self
+            .agents
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let stale: Vec<(String, DiscoveredAgent)> = agents
             .iter()
             .filter(|(_, agent)| agent.is_stale(self.timeout))
@@ -245,17 +251,29 @@ impl Client {
 
     /// Returns all currently known agents.
     pub fn get_agents(&self) -> Vec<DiscoveredAgent> {
-        self.agents.read().unwrap().values().cloned().collect()
+        self.agents
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
     }
 
     /// Returns a specific agent by ID.
     pub fn get_agent(&self, id: &str) -> Option<DiscoveredAgent> {
-        self.agents.read().unwrap().get(id).cloned()
+        self.agents
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(id)
+            .cloned()
     }
 
     /// Removes an agent from tracking.
     pub fn remove_agent(&self, id: &str) {
-        let mut agents = self.agents.write().unwrap();
+        let mut agents = self
+            .agents
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(agent) = agents.remove(id) {
             drop(agents);
             let _ = self.events_tx.try_send(DiscoveryEvent {
@@ -267,7 +285,10 @@ impl Client {
 
     /// Removes all tracked agents.
     pub fn clear(&self) {
-        self.agents.write().unwrap().clear();
+        self.agents
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
     }
 }
 

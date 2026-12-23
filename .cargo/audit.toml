@@ -1,0 +1,11 @@
+# Settings for `cargo audit` (https://github.com/rustsec/rustsec/tree/main/cargo-audit).
+#
+# Every ignored advisory needs a reason here and in SECURITY.md.
+
+[advisories]
+ignore = [
+    # chrono is unmaintained (warning, not a vulnerability). It is only used by
+    # the Agent to stamp a paired Hub's "last seen" time as RFC 3339. Replacing
+    # it changes the stored string format, so it waits for its own change.
+    "RUSTSEC-2026-0543",
+]

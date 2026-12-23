@@ -9,3 +9,6 @@ description = "Hub console log state: per-agent log buffering, dropped tracking,
 [dependencies]
 capydeploy-protocol = { workspace = true }
 capydeploy-hub-telemetry = { workspace = true }
+
+[lints]
+workspace = true

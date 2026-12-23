@@ -5,7 +5,11 @@ impl TauriAgentHandler {
         tracing::info!("Hub disconnected");
 
         // Clear WS sender
-        *self.state.hub_sender.lock().unwrap() = None;
+        *self
+            .state
+            .hub_sender
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
 
         // Stop collectors
         self.state.telemetry_collector.stop().await;

@@ -18,7 +18,7 @@ semver = "1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 flate2 = "1"
 tar = "0.4"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 self-replace = "1"
 tauri = { workspace = true, optional = true }
 
@@ -27,3 +27,6 @@ tauri = ["dep:tauri"]
 
 [dev-dependencies]
 tempfile = "3"
+
+[lints]
+workspace = true

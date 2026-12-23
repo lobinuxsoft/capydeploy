@@ -137,7 +137,11 @@ impl TauriAgentHandler {
 
                 // Set hub_sender so data forwarding works during
                 // the pairing window (before Hub reconnects with token).
-                *self.state.hub_sender.lock().unwrap() = Some(sender.clone());
+                *self
+                    .state
+                    .hub_sender
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(sender.clone());
 
                 // Send pair_success with token
                 let resp = messages::PairSuccessResponse { token };
@@ -181,7 +185,11 @@ impl TauriAgentHandler {
             sender_connected = sender.is_connected(),
             "accept_hub: storing hub_sender"
         );
-        *self.state.hub_sender.lock().unwrap() = Some(sender.clone());
+        *self
+            .state
+            .hub_sender
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(sender.clone());
 
         // Update connected hub state
         *self.state.connected_hub.lock().await = Some(ConnectedHubInfo {

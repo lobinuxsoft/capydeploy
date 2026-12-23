@@ -325,6 +325,10 @@ impl TauriAgentHandler {
         }
     }
 
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "pre-existing; split it when this function is next changed (#260)"
+    )]
     pub(crate) async fn handle_complete_upload(&self, sender: Sender, msg: Message) {
         let req: messages::CompleteUploadRequestFull = match msg.parse_payload() {
             Ok(Some(r)) => r,

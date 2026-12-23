@@ -270,6 +270,10 @@ where
 }
 
 /// Dispatches a text (JSON) message to the appropriate handler method.
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "pre-existing; split it when this function is next changed (#260)"
+)]
 async fn dispatch_text<H: Handler>(handler: &Arc<H>, sender: &Sender, text: &str) {
     let msg: Message = match serde_json::from_str(text) {
         Ok(m) => m,

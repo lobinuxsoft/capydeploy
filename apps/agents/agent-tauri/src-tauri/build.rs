@@ -1,3 +1,9 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a build script reports failure by panicking"
+)]
+
 fn main() {
     // Read project version from workspace VERSION file
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();

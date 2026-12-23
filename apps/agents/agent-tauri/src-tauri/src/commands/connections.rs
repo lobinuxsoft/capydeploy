@@ -18,7 +18,11 @@ pub async fn set_accept_connections(
         // Disconnect current Hub — same cleanup as disconnect_hub.
         *state.connected_hub.lock().await = None;
 
-        let sender = state.hub_sender.lock().unwrap().take();
+        let sender = state
+            .hub_sender
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         if let Some(ws) = &sender {
             ws.disconnect();
         }
@@ -42,7 +46,11 @@ pub async fn disconnect_hub(
     // on_hub_disconnected will run later but find everything already clean.
     *state.connected_hub.lock().await = None;
 
-    let sender = state.hub_sender.lock().unwrap().take();
+    let sender = state
+        .hub_sender
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
     if let Some(ws) = &sender {
         ws.disconnect();
     }

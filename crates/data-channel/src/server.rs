@@ -191,6 +191,10 @@ impl TcpDataServer {
 
     /// Accepts a single connection, validates the token, and SENDS files.
     /// (Reverse direction: agent → hub, used by fs_download.)
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "pre-existing; split it when this function is next changed (#260)"
+    )]
     pub async fn accept_and_send(
         listener: TcpListener,
         expected_token: &str,
