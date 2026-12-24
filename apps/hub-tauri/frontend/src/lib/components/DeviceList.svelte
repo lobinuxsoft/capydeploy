@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Card } from '$lib/components/ui';
+	import { Button } from '$lib/components/ui';
 	import PairingDialog from './PairingDialog.svelte';
 	import { connectionStatus, sshDevice } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
@@ -109,17 +109,11 @@
 			agents = [...agents.filter(a => a.id !== agent.id), agent];
 		});
 
-		const unsubUpdated = EventsOn('discovery:agent-updated', (agent: DiscoveredAgent) => {
-			agents = agents.map(a => a.id === agent.id ? agent : a);
-		});
-
 		const unsubLost = EventsOn('discovery:agent-lost', (agentID: string) => {
 			agents = agents.filter(a => a.id !== agentID);
 		});
 
-		const unsubConnection = EventsOn('connection:changed', (status: any) => {
-			connectionStatus.set(status);
-		});
+		// connection:changed is handled once in +page.svelte (always mounted).
 
 		const unsubPairing = EventsOn('pairing:required', (data: any) => {
 			// Tauri sends { agentId, code, expiresIn } — store agentId for ConfirmPairing.
@@ -133,9 +127,7 @@
 
 		return () => {
 			unsubFound();
-			unsubUpdated();
 			unsubLost();
-			unsubConnection();
 			unsubPairing();
 		};
 	});

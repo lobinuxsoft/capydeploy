@@ -188,7 +188,7 @@ async fn open(
         )
         .await;
     });
-    let streams = crate::ssh_streams::spawn(app.clone(), device.id.clone(), session.clone()).await;
+    let streams = crate::ssh_streams::spawn(app.clone(), session.clone()).await;
     tokio::spawn(start_steam(
         app.clone(),
         session.clone(),

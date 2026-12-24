@@ -20,8 +20,5 @@ tracing = { workspace = true }
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
 
-[dev-dependencies]
-serde_json = { workspace = true }
-
 [lints]
 workspace = true

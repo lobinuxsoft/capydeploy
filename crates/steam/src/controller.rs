@@ -19,9 +19,6 @@ pub const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 /// Poll interval when waiting for process exit.
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(500);
 
-/// CEF debug endpoint.
-pub const CEF_DEBUG_ENDPOINT: &str = "http://localhost:8080/json";
-
 /// CEF debug file name (placed in Steam's base directory).
 pub const CEF_DEBUG_FILE: &str = ".cef-enable-remote-debugging";
 
@@ -137,32 +134,6 @@ impl Controller {
             "timeout waiting for Steam CEF (waited {}s)",
             CEF_TIMEOUT.as_secs()
         )))
-    }
-
-    /// Ensures Steam is running with CEF available.
-    ///
-    /// If CEF is already responding, returns immediately. Otherwise:
-    /// - Creates the CEF debug file if missing
-    /// - Starts or restarts Steam as needed
-    pub async fn ensure_running(&self) -> Result<(), SteamError> {
-        if is_cef_available().await {
-            return Ok(());
-        }
-
-        self.ensure_cef_debug_file()?;
-
-        if self.is_running().await {
-            // Steam running but CEF not available → restart needed.
-            let result = self.restart().await;
-            if !result.success {
-                return Err(SteamError::Controller(result.message));
-            }
-        } else {
-            self.start().await?;
-            self.wait_for_cef().await?;
-        }
-
-        Ok(())
     }
 
     /// Ensures the CEF debug file exists in the Steam directory.

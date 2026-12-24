@@ -278,8 +278,8 @@ All communication happens over WebSocket at `ws://agent:<port>/ws`
 
 CapyDeploy uses [SemVer](https://semver.org/) with a single `VERSION` file at the repository root as the source of truth. Version injection is automated:
 
-- **Rust apps** (Hub, Agent): Version read from `Cargo.toml` workspace, synced with `VERSION`
-- **Decky plugin**: `plugin.json` updated by `build.sh` from `VERSION`
+- **Rust apps** (Hub, Agent): `build.rs` reads `VERSION` at build time; release-please also bumps both `tauri.conf.json` files
+- **Decky plugin**: versioned on its own in [decky-capydeploy](https://github.com/lobinuxsoft/decky-capydeploy) (`package.json`)
 - **Releases**: Managed by [release-please](https://github.com/googleapis/release-please), triggered by [Conventional Commits](https://www.conventionalcommits.org/)
 
 ## Project Structure
@@ -312,14 +312,14 @@ capydeploy/
 │   ├── telemetry/              # Hardware telemetry collector
 │   ├── console-log/            # Console log collector
 │   ├── game-log/               # Game log wrapper
-│   ├── file-ops/               # File operations
+│   ├── data-channel/           # TCP data channel for fast transfers
 │   ├── agent-server/           # Agent WebSocket server
 │   ├── hub-connection/         # Hub WebSocket client
 │   ├── hub-deploy/             # Hub deploy logic
 │   ├── hub-games/              # Hub game management
-│   ├── hub-telemetry/          # Hub telemetry state
-│   ├── hub-console-log/        # Hub console log state
-│   └── hub-settings/           # Hub configuration
+│   ├── hub-ssh/                # Hub SSH mode (no Agent needed)
+│   ├── updater/                # Self-update from GitHub releases
+│   └── desktop-entry/          # Linux .desktop/icon registration
 ├── tests/wire_compat/          # Wire compatibility tests
 └── docs/                       # Documentation website (GitHub Pages)
 ```

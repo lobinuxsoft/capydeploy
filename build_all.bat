@@ -95,7 +95,7 @@ echo.
 echo   [Hub] Installing dependencies ^& building...
 pushd "%ROOT_DIR%\apps\hub-tauri\frontend"
 if %SKIP_DEPS%==0 (
-    call bun install
+    call bun install --frozen-lockfile
     if !errorlevel! neq 0 (
         echo   [ERROR] Failed to install Hub frontend deps
         popd
@@ -115,7 +115,7 @@ echo   [Hub] Frontend ready
 echo   [Agent] Installing dependencies ^& building...
 pushd "%ROOT_DIR%\apps\agents\agent-tauri\frontend"
 if %SKIP_DEPS%==0 (
-    call bun install
+    call bun install --frozen-lockfile
     if !errorlevel! neq 0 (
         echo   [ERROR] Failed to install Agent frontend deps
         popd

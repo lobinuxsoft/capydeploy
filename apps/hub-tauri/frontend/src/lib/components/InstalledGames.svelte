@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Card } from '$lib/components/ui';
+	import { Button } from '$lib/components/ui';
 	import ArtworkSelector from '$lib/components/ArtworkSelector.svelte';
 	import { targetConnected } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';

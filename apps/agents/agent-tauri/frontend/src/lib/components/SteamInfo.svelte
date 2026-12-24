@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { Card, Badge, Button } from '$lib/components/ui';
-	import { GetSteamUsers, GetShortcuts, DeleteShortcut, LaunchGame, EventsOn, EventsOff } from '$lib/wailsjs';
+	import { Badge, Button } from '$lib/components/ui';
+	import { GetSteamUsers, GetShortcuts, DeleteShortcut, LaunchGame, EventsOn } from '$lib/wailsjs';
 	import { toast } from '$lib/stores/toast';
 	import type { SteamUserInfo, ShortcutInfo } from '$lib/types';
 	import { Users, Gamepad2, ChevronDown, ChevronRight, Trash2, Loader2, Play } from 'lucide-svelte';
@@ -19,7 +19,7 @@
 			users = await GetSteamUsers();
 			error = null;
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Error loading Steam users';
+			error = e instanceof Error ? e.message : String(e);
 		} finally {
 			loading = false;
 		}
@@ -73,17 +73,25 @@
 		}
 	}
 
+	async function launchGame(shortcut: ShortcutInfo) {
+		try {
+			await LaunchGame(shortcut.appId);
+		} catch (e) {
+			toast.error('Error launching game', e instanceof Error ? e.message : String(e));
+		}
+	}
+
 	$effect(() => {
 		if (!browser) return;
 		loadUsers();
 
 		// Listen for shortcut changes
-		EventsOn('shortcuts:changed', () => {
+		const unsubShortcuts = EventsOn('shortcuts:changed', () => {
 			refreshShortcuts();
 		});
 
 		return () => {
-			EventsOff('shortcuts:changed');
+			unsubShortcuts();
 			// Cleanup accumulated data
 			shortcuts.clear();
 			expandedUsers.clear();
@@ -168,7 +176,7 @@
 												<Button
 													variant="ghost"
 													size="icon"
-													onclick={() => LaunchGame(shortcut.appId)}
+													onclick={() => launchGame(shortcut)}
 													class="h-7 w-7 flex-shrink-0 text-primary hover:text-primary hover:bg-primary/10"
 												>
 													<Play class="w-3.5 h-3.5" />

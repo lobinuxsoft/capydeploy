@@ -1,4 +1,4 @@
-//! Log file tailer using `notify` for file watching.
+//! Log file tailer that polls log files for new lines.
 //!
 //! Monitors game log files and streams new lines to a callback.
 //! Lines from stdout are classified as "info", stderr lines as "error".
@@ -25,8 +25,6 @@ struct TailerState {
     tails: HashMap<u32, TailContext>,
     /// Callback for new lines.
     on_lines: OnLinesFn,
-    /// Root cancellation token.
-    cancel: Option<CancellationToken>,
 }
 
 struct TailContext {
@@ -44,7 +42,6 @@ impl LogTailer {
             inner: Arc::new(Mutex::new(TailerState {
                 tails: HashMap::new(),
                 on_lines,
-                cancel: None,
             })),
         }
     }
@@ -125,9 +122,6 @@ impl LogTailer {
             ctx.cancel.cancel();
             tracing::debug!(app_id, "stopped tail");
         }
-        if let Some(cancel) = state.cancel.take() {
-            cancel.cancel();
-        }
     }
 
     /// Returns the number of active tails.
@@ -197,9 +191,7 @@ async fn watch_and_tail(
         tc.cancel();
     }
 
-    // Remove from active tails.
-    let mut state = inner.lock().await;
-    state.tails.remove(&app_id);
+    remove_own_entry(&inner, app_id, &cancel).await;
 }
 
 /// Watches a single log file and emits new lines.
@@ -248,9 +240,20 @@ async fn tail_file(
         }
     }
 
-    // Clean up: remove from active tails.
-    let mut state = inner.lock().await;
-    state.tails.remove(&app_id);
+    remove_own_entry(&inner, app_id, &cancel).await;
+}
+
+/// Removes `app_id` from the active tails when a task ends on its own.
+///
+/// A cancelled task was already removed (or replaced) by whoever cancelled it,
+/// so it must not touch the map: the entry may now belong to a newer task.
+/// Tails started by a watcher use a child token, which the watcher always
+/// cancels before replacing them, so they never remove the watcher's entry.
+async fn remove_own_entry(inner: &Mutex<TailerState>, app_id: u32, cancel: &CancellationToken) {
+    if cancel.is_cancelled() {
+        return;
+    }
+    inner.lock().await.tails.remove(&app_id);
 }
 
 /// Reads all new lines from the file since the last read position.

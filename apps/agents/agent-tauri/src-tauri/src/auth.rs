@@ -1,6 +1,4 @@
 //! Pairing code generation, validation, and token management.
-//!
-//! Port of Go `apps/agents/desktop/auth/auth.go`.
 
 use std::time::{Duration, Instant};
 
@@ -132,12 +130,6 @@ impl AuthManager {
         self.pending
             .as_ref()
             .filter(|s| Instant::now() < s.expires_at)
-    }
-
-    /// Cancels any pending pairing session.
-    #[allow(dead_code)]
-    pub fn cancel_pending(&mut self) {
-        self.pending = None;
     }
 
     fn record_failure(&mut self) {

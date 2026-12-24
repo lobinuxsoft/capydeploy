@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { Card, Badge, Button, Input, Toggle } from '$lib/components/ui';
-	import { GetStatus, GetVersion, SetAcceptConnections, DisconnectHub, SetName, GetInstallPath, SelectInstallPath, SetTelemetryEnabled, SetTelemetryInterval, SetConsoleLogEnabled, EventsOn, EventsOff } from '$lib/wailsjs';
+	import { Button, Input, Toggle } from '$lib/components/ui';
+	import { GetStatus, GetVersion, SetAcceptConnections, DisconnectHub, SetName, GetInstallPath, SelectInstallPath, SetTelemetryEnabled, SetTelemetryInterval, SetConsoleLogEnabled, EventsOn } from '$lib/wailsjs';
+	import { toast } from '$lib/stores/toast';
 	import CheckForUpdates from './CheckForUpdates.svelte';
 	import type { AgentStatus, VersionInfo } from '$lib/types';
 	import { Monitor, Wifi, WifiOff, Unplug, Pencil, Check, X, Folder, FolderOpen, Key, Info, ChevronDown, ChevronRight, Activity, ChevronsUpDown, Terminal } from 'lucide-svelte';
@@ -36,7 +37,7 @@
 			versionInfo = await GetVersion();
 			error = null;
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Error loading status';
+			error = e instanceof Error ? e.message : String(e);
 		} finally {
 			loading = false;
 		}
@@ -54,7 +55,11 @@
 	}
 
 	async function disconnect() {
-		await DisconnectHub();
+		try {
+			await DisconnectHub();
+		} catch (e) {
+			toast.error('Error disconnecting Hub', e instanceof Error ? e.message : String(e));
+		}
 	}
 
 	function startEditName() {
@@ -88,44 +93,42 @@
 
 		loadStatus();
 
-		EventsOn('server:started', (data: AgentStatus) => {
-			status = data;
-		});
+		const unsubs = [
+			EventsOn('server:started', (data: AgentStatus) => {
+				status = data;
+			}),
 
-		EventsOn('status:changed', (data: AgentStatus) => {
-			status = data;
-		});
+			EventsOn('status:changed', (data: AgentStatus) => {
+				status = data;
+			}),
 
-		EventsOn('server:error', (err: string) => {
-			error = err;
-		});
+			EventsOn('server:error', (err: string) => {
+				error = err;
+			}),
 
-		EventsOn('pairing:code', (code: string) => {
-			pairingCode = code;
-			// Clear existing timer
-			if (pairingTimer) {
-				clearTimeout(pairingTimer);
-			}
-			// Auto-hide after 60 seconds
-			pairingTimer = setTimeout(() => {
+			EventsOn('pairing:code', (code: string) => {
+				pairingCode = code;
+				// Clear existing timer
+				if (pairingTimer) {
+					clearTimeout(pairingTimer);
+				}
+				// Auto-hide after 60 seconds
+				pairingTimer = setTimeout(() => {
+					pairingCode = null;
+				}, 60000);
+			}),
+
+			EventsOn('pairing:success', () => {
 				pairingCode = null;
-			}, 60000);
-		});
-
-		EventsOn('pairing:success', () => {
-			pairingCode = null;
-			if (pairingTimer) {
-				clearTimeout(pairingTimer);
-				pairingTimer = null;
-			}
-		});
+				if (pairingTimer) {
+					clearTimeout(pairingTimer);
+					pairingTimer = null;
+				}
+			}),
+		];
 
 		return () => {
-			EventsOff('server:started');
-			EventsOff('status:changed');
-			EventsOff('server:error');
-			EventsOff('pairing:code');
-			EventsOff('pairing:success');
+			unsubs.forEach((unsub) => unsub());
 			if (pairingTimer) {
 				clearTimeout(pairingTimer);
 			}
@@ -134,12 +137,28 @@
 
 	async function toggleTelemetry(checked: boolean) {
 		if (!status) return;
-		await SetTelemetryEnabled(checked);
+		try {
+			await SetTelemetryEnabled(checked);
+		} catch (e) {
+			toast.error('Error changing telemetry', e instanceof Error ? e.message : String(e));
+		}
 	}
 
 	async function toggleConsoleLog(checked: boolean) {
 		if (!status) return;
-		await SetConsoleLogEnabled(checked);
+		try {
+			await SetConsoleLogEnabled(checked);
+		} catch (e) {
+			toast.error('Error changing console log', e instanceof Error ? e.message : String(e));
+		}
+	}
+
+	async function toggleAcceptConnections(checked: boolean) {
+		try {
+			await SetAcceptConnections(checked);
+		} catch (e) {
+			toast.error('Error changing connections', e instanceof Error ? e.message : String(e));
+		}
 	}
 
 	let intervalDropdownOpen = $state(false);
@@ -163,7 +182,11 @@
 
 	async function selectTelemetryInterval(seconds: number) {
 		intervalDropdownOpen = false;
-		await SetTelemetryInterval(seconds);
+		try {
+			await SetTelemetryInterval(seconds);
+		} catch (e) {
+			toast.error('Error changing telemetry interval', e instanceof Error ? e.message : String(e));
+		}
 	}
 
 	function handleDropdownKeydown(event: KeyboardEvent) {
@@ -497,7 +520,7 @@
 				</button>
 				<Toggle
 					checked={status.acceptConnections}
-					onchange={(checked) => SetAcceptConnections(checked)}
+					onchange={toggleAcceptConnections}
 				/>
 			</div>
 

@@ -52,15 +52,28 @@
 	$effect(() => {
 		if (!browser) return;
 
+		let clearTimer: ReturnType<typeof setTimeout> | null = null;
+
 		const unsub = EventsOn('filebrowser:progress', (data: UploadProgress) => {
+			// A new event (or a new transfer) cancels any pending auto-clear.
+			if (clearTimer) {
+				clearTimeout(clearTimer);
+				clearTimer = null;
+			}
 			transferProgress = data;
 			if (data.done) {
 				// Auto-clear after 3 seconds.
-				setTimeout(() => { transferProgress = null; }, 3000);
+				clearTimer = setTimeout(() => {
+					clearTimer = null;
+					transferProgress = null;
+				}, 3000);
 			}
 		});
 
-		return () => { unsub(); };
+		return () => {
+			unsub();
+			if (clearTimer) clearTimeout(clearTimer);
+		};
 	});
 
 	// Tauri native drag & drop

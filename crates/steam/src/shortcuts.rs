@@ -45,16 +45,6 @@ impl ShortcutManager {
         self.paths.ensure_grid_dir(user_id)
     }
 
-    /// Returns all artwork paths for a shortcut.
-    pub fn artwork_paths(&self, user_id: &str, app_id: u32) -> HashMap<ArtworkType, String> {
-        let mut map = HashMap::new();
-        for &art_type in ArtworkType::all() {
-            let path = self.paths.artwork_path(user_id, app_id, art_type, "png");
-            map.insert(art_type, path.to_string_lossy().into_owned());
-        }
-        map
-    }
-
     /// Finds existing artwork files for an app ID.
     pub fn find_existing_artwork(
         &self,

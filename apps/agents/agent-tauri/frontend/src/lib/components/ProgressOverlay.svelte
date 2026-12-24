@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { EventsOn, EventsOff } from '$lib/wailsjs';
+	import { EventsOn } from '$lib/wailsjs';
 	import { Download, Trash2 } from 'lucide-svelte';
 
 	interface OperationEvent {
@@ -38,10 +38,10 @@
 	$effect(() => {
 		if (!browser) return;
 
-		EventsOn('operation', handleOperation);
+		const unsubOperation = EventsOn('operation', handleOperation);
 
 		return () => {
-			EventsOff('operation');
+			unsubOperation();
 			if (hideTimeout) {
 				clearTimeout(hideTimeout);
 			}

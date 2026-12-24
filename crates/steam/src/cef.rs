@@ -218,19 +218,6 @@ impl CefClient {
         self.evaluate_void(&js).await
     }
 
-    /// Sets launch options for a shortcut.
-    pub async fn set_shortcut_launch_options(
-        &self,
-        app_id: u32,
-        options: &str,
-    ) -> Result<(), SteamError> {
-        let js = format!(
-            "SteamClient.Apps.SetShortcutLaunchOptions({app_id}, {})",
-            js_string(options),
-        );
-        self.evaluate_void(&js).await
-    }
-
     /// Sets the compatibility tool (e.g. Proton) for a shortcut.
     pub async fn specify_compat_tool(
         &self,
