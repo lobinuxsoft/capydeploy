@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.6](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.5...v1.5.6) (2026-12-24)
+
+
+### Bug Fixes
+
+* **linux:** show the capybara icon instead of the generic Wayland one ([12985e7](https://github.com/lobinuxsoft/capydeploy/commit/12985e7b7cc229b4d3f6e6ca22b7ad6e02a15d06))
+* **linux:** show the capybara icon instead of the generic Wayland one ([b8dfe80](https://github.com/lobinuxsoft/capydeploy/commit/b8dfe809d867887f98e6bbdab5df12f089ad64eb))
+* show the capybara icon in the Linux title bar and taskbar ([44a9417](https://github.com/lobinuxsoft/capydeploy/commit/44a9417cde5df56ffeedaa925bbd91f7b6cb8e59))
+
 ## [1.5.5](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.4...v1.5.5) (2026-12-24)
 
 
