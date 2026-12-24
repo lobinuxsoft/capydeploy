@@ -30,6 +30,15 @@ pub fn run() {
         )
         .init();
 
+    // Wayland compositors pick the window icon from the `.desktop` file whose
+    // name matches the app id, so this has to run before GTK starts.
+    capydeploy_desktop_entry::init(&capydeploy_desktop_entry::DesktopApp {
+        id: "capydeploy-agent",
+        name: "CapyDeploy Agent",
+        comment: "Deploy games to Steam Deck and Linux devices",
+        icon_png: include_bytes!("../icons/icon.png"),
+    });
+
     let cfg = AgentConfig::load().unwrap_or_default();
 
     // Shared WS sender for forwarding telemetry/console-log to Hub

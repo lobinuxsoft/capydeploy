@@ -121,6 +121,7 @@ jobs:
           Comment=Deploy games to Steam Deck and Linux devices
           Exec=${binary_name}
           Icon=${desktop_id}
+          StartupWMClass=${desktop_id}
           Type=Application
           Categories=Game;Development;
           Terminal=false
@@ -340,6 +341,7 @@ jobs:
           Comment=Deploy games to Steam Deck and Linux devices
           Exec=\$DEST --run
           Icon=\$ICON_DIR/\$DESKTOP_NAME.png
+          StartupWMClass=\$DESKTOP_NAME
           Type=Application
           Categories=Game;Development;
           Terminal=false
