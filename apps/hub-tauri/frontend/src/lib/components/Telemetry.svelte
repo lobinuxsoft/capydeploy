@@ -2,7 +2,7 @@
 	import { Card } from '$lib/components/ui';
 	import { telemetry } from '$lib/stores/telemetry';
 	import type { TelemetryStatus, TelemetryData } from '$lib/types';
-	import { Cpu, MonitorDot, MemoryStick, BatteryCharging, Zap, Fan, Gamepad2 } from 'lucide-svelte';
+	import { Cpu, MonitorDot, MemoryStick, Zap, Fan, Gamepad2 } from 'lucide-svelte';
 
 	let status = $state<TelemetryStatus>({ enabled: false, interval: 2 });
 	let data = $state<TelemetryData | null>(null);

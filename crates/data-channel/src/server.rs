@@ -117,7 +117,7 @@ impl TcpDataServer {
                 return Err(DataChannelError::Cancelled);
             }
 
-            let header = match read_file_header(&mut reader).await? {
+            let header = match guarded(&self.cancel, read_file_header(&mut reader)).await? {
                 Some(h) => h,
                 None => {
                     debug!("TCP data channel: end marker received");
@@ -143,7 +143,10 @@ impl TcpDataServer {
                 }
 
                 let to_read = (remaining as usize).min(buf.len());
-                let n = reader.read(&mut buf[..to_read]).await?;
+                let n = guarded(&self.cancel, async {
+                    Ok::<_, DataChannelError>(reader.read(&mut buf[..to_read]).await?)
+                })
+                .await?;
                 if n == 0 {
                     return Err(DataChannelError::Protocol(
                         "unexpected EOF during file data".into(),
@@ -164,7 +167,7 @@ impl TcpDataServer {
             file.sync_all().await?;
 
             // Verify MD5 checksum.
-            let expected = read_file_checksum(&mut reader).await?;
+            let expected = guarded(&self.cancel, read_file_checksum(&mut reader)).await?;
             let actual: [u8; 16] = hasher.finalize().into();
             if expected != actual {
                 return Err(DataChannelError::ChecksumMismatch {
@@ -359,6 +362,20 @@ fn validate_upload_path(path: &str) -> Result<(), DataChannelError> {
     }
 
     Ok(())
+}
+
+/// Runs one read of an incoming transfer, stopping as soon as the upload is
+/// cancelled (the Hub's Cancel button) instead of waiting for the next chunk.
+/// There is no time limit: a slow Hub is never cut off.
+async fn guarded<T>(
+    cancel: &CancellationToken,
+    read: impl Future<Output = Result<T, DataChannelError>>,
+) -> Result<T, DataChannelError> {
+    tokio::select! {
+        biased;
+        _ = cancel.cancelled() => Err(DataChannelError::Cancelled),
+        result = read => result,
+    }
 }
 
 #[cfg(test)]

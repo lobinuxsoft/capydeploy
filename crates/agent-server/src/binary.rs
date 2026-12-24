@@ -83,9 +83,9 @@ pub fn parse_binary_message(data: &[u8]) -> Result<BinaryMessage, ParseError> {
     }
 }
 
-/// Encodes a binary message for sending over WebSocket.
-#[allow(dead_code)] // Will be used by handler implementations in future crates.
-pub fn encode_binary_message<T: Serialize>(
+/// Encodes a binary message (the Hub's side of the wire); used by the tests.
+#[cfg(test)]
+fn encode_binary_message<T: Serialize>(
     header: &T,
     payload: &[u8],
 ) -> Result<Vec<u8>, serde_json::Error> {

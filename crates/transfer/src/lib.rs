@@ -1,17 +1,13 @@
-//! Chunked file transfer with resume support and progress tracking.
-//!
-//! Port of `pkg/transfer/` from the Go codebase.
+//! Chunked file transfer with resume support.
 
 mod chunked;
-mod progress;
 mod types;
 mod validation;
 
 pub use chunked::{
     ChecksumError, ChunkReader, ChunkWriter, calculate_file_checksum, checksum_bytes,
 };
-pub use progress::{ProgressTracker, SpeedCalculator};
-pub use types::{Chunk, UploadSession};
+pub use types::Chunk;
 pub use validation::validate_upload_path;
 
 /// Default chunk size: 4 MiB.

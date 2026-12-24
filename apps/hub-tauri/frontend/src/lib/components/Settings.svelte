@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Card, Input } from '$lib/components/ui';
+	import { Button, Input } from '$lib/components/ui';
 	import { toast } from '$lib/stores/toast';
 	import { ExternalLink, Save, Loader2, Info, Server, RotateCcw, FolderOpen } from 'lucide-svelte';
 	import {

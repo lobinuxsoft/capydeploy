@@ -107,38 +107,6 @@ fn load_tokens(path: &Path) -> Result<HashMap<String, String>, PairingError> {
     Ok(tokens)
 }
 
-/// Returns the default token store path.
-pub fn default_token_path() -> Option<PathBuf> {
-    config_dir().map(|d| d.join("capydeploy").join("hub").join("tokens.json"))
-}
-
-/// Returns the platform-specific config directory.
-fn config_dir() -> Option<PathBuf> {
-    #[cfg(target_os = "linux")]
-    {
-        std::env::var("XDG_CONFIG_HOME")
-            .ok()
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var("HOME")
-                    .ok()
-                    .map(|h| PathBuf::from(h).join(".config"))
-            })
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        std::env::var("APPDATA").ok().map(PathBuf::from)
-    }
-
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-    {
-        std::env::var("HOME")
-            .ok()
-            .map(|h| PathBuf::from(h).join(".config"))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

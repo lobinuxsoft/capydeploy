@@ -10,7 +10,6 @@ description = "Hub game deploy flow: scan, upload, artwork, shortcut creation"
 capydeploy-protocol = { workspace = true }
 capydeploy-transfer = { workspace = true }
 capydeploy-data-channel = { workspace = true }
-capydeploy-steamgriddb = { workspace = true }
 capydeploy-hub-ssh = { workspace = true }
 capydeploy-steam = { workspace = true }
 capydeploy-telemetry = { workspace = true }

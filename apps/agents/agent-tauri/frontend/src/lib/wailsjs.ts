@@ -11,17 +11,18 @@ import type { AgentStatus, VersionInfo, SteamUserInfo, ShortcutInfo } from '$lib
 // ---------------------------------------------------------------------------
 
 export function EventsOn(name: string, cb: (...data: any[]) => void): () => void {
-	let unlisten: UnlistenFn | null = null;
-	listen(name, (event) => cb(event.payload)).then((fn) => {
-		unlisten = fn;
+	let disposed = false;
+	const promise: Promise<UnlistenFn> = listen(name, (event) => {
+		if (!disposed) cb(event.payload);
 	});
+	promise.catch(() => {});
 	return () => {
-		if (unlisten) unlisten();
+		if (disposed) return;
+		disposed = true;
+		// Works whether listen() already resolved or resolves later:
+		// the unlisten runs as soon as it is available.
+		promise.then((fn) => fn()).catch(() => {});
 	};
-}
-
-export function EventsOff(_name: string): void {
-	// No-op — Tauri uses the unlisten function returned by EventsOn.
 }
 
 // AuthorizedHub DTO shape (matches backend AuthorizedHubDto).
@@ -45,7 +46,6 @@ export const GetStatus = () => invoke<AgentStatus>('get_status');
 
 export const SetName = (name: string) => invoke<void>('set_name', { name });
 export const GetInstallPath = () => invoke<string>('get_install_path');
-export const SetInstallPath = (path: string) => invoke<void>('set_install_path', { path });
 export const SelectInstallPath = () => invoke<string>('select_install_path');
 
 // ---------------------------------------------------------------------------

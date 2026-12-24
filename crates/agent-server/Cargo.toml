@@ -16,10 +16,6 @@ tokio-util = { workspace = true }
 tokio-tungstenite = { workspace = true }
 futures-util = { workspace = true }
 tracing = { workspace = true }
-uuid = { workspace = true }
-
-[dev-dependencies]
-tokio-test = "0.4"
 
 [lints]
 workspace = true

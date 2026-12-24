@@ -8,10 +8,8 @@ use capydeploy_console_log::Collector as ConsoleCollector;
 use capydeploy_hub_ssh::SshSession;
 use capydeploy_protocol::console_log::{ConsoleLogBatch, ConsoleLogEntry, ConsoleLogStatusEvent};
 use capydeploy_protocol::telemetry::{GameLogWrapperStatusEvent, TelemetryStatusEvent};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
-
-use crate::state::HubState;
 
 /// Steam's CEF debugger on the device; reached only through the tunnel.
 const CEF_PORT: u16 = 8080;
@@ -30,7 +28,7 @@ pub struct SshStreams {
 }
 
 /// Starts every stream; all of them stop when `cancel` fires.
-pub async fn spawn(app: AppHandle, device_id: String, session: SshSession) -> SshStreams {
+pub async fn spawn(app: AppHandle, session: SshSession) -> SshStreams {
     let cancel = CancellationToken::new();
     let emitter = app.clone();
     let send = Box::new(move |batch: ConsoleLogBatch| {
@@ -56,7 +54,7 @@ pub async fn spawn(app: AppHandle, device_id: String, session: SshSession) -> Ss
             Arc::new(ConsoleCollector::new(send))
         }
     };
-    tokio::spawn(telemetry(app, device_id, session, cancel.clone()));
+    tokio::spawn(telemetry(app, session, cancel.clone()));
     SshStreams {
         cancel,
         console,
@@ -86,12 +84,7 @@ async fn console_log(
     drop(tunnel);
 }
 
-async fn telemetry(
-    app: AppHandle,
-    device_id: String,
-    session: SshSession,
-    cancel: CancellationToken,
-) {
+async fn telemetry(app: AppHandle, session: SshSession, cancel: CancellationToken) {
     let interval = i32::try_from(capydeploy_hub_deploy::TELEMETRY_INTERVAL).unwrap_or(2);
     let _ = app.emit(
         "telemetry:status",
@@ -105,15 +98,8 @@ async fn telemetry(
     let (tx, mut rx) = tokio::sync::mpsc::channel::<serde_json::Value>(8);
     let forward = {
         let app = app.clone();
-        let device_id = device_id.clone();
         tokio::spawn(async move {
             while let Some(data) = rx.recv().await {
-                let state = app.state::<HubState>();
-                state
-                    .telemetry_hub
-                    .lock()
-                    .await
-                    .process_data(&device_id, &data);
                 let _ = app.emit("telemetry:data", &data);
             }
         })
@@ -128,11 +114,6 @@ async fn telemetry(
     drop(tx);
     let _ = forward.await;
 
-    app.state::<HubState>()
-        .telemetry_hub
-        .lock()
-        .await
-        .remove_agent(&device_id);
     // A cancelled stream belongs to a closed connection: the frontend already
     // reset, and a late "disabled" could land after a reconnect's "enabled".
     if cancel.is_cancelled() {

@@ -17,18 +17,7 @@ function createConnectionStore() {
 	return {
 		subscribe,
 		set,
-		update,
-		reset: () => set({
-			connected: false,
-			agentId: '',
-			agentName: '',
-			platform: '',
-			host: '',
-			port: 0,
-			ips: [],
-			supportedImageFormats: [],
-			capabilities: []
-		})
+		update
 	};
 }
 

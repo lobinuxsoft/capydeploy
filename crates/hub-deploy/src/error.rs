@@ -24,9 +24,6 @@ pub enum DeployError {
     #[error("cancelled")]
     Cancelled,
 
-    #[error("SteamGridDB error: {0}")]
-    SteamGridDb(#[from] capydeploy_steamgriddb::client::Error),
-
     #[error("Steam is not running on the device: open Steam there and try again")]
     SteamNotRunning,
 

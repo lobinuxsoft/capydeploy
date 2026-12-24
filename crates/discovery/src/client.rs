@@ -30,11 +30,6 @@ impl Client {
         }
     }
 
-    /// Sets the stale agent timeout.
-    pub fn set_timeout(&mut self, timeout: Duration) {
-        self.timeout = timeout;
-    }
-
     /// Takes the event receiver. Can only be called once.
     pub fn take_events(&mut self) -> Option<mpsc::Receiver<DiscoveryEvent>> {
         self.events_rx.take()

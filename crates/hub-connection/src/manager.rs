@@ -18,7 +18,7 @@ use capydeploy_protocol::constants::{
     self, MessageType, PROTOCOL_VERSION, check_protocol_compatibility,
 };
 use capydeploy_protocol::envelope::Message;
-use capydeploy_protocol::messages::{HubConnectedRequest, InfoResponse};
+use capydeploy_protocol::messages::HubConnectedRequest;
 
 use crate::pairing::TokenStore;
 use crate::reconnection::{WsContext, cancel_any_reconnect, setup_ws_callbacks};
@@ -91,11 +91,6 @@ impl ConnectionManager {
     /// Returns the currently connected Agent, if any.
     pub async fn get_connected(&self) -> Option<ConnectedAgent> {
         self.connected.read().await.as_ref().map(|(_, a)| a.clone())
-    }
-
-    /// Returns the connection state for an Agent.
-    pub async fn get_state(&self, agent_id: &str) -> Option<ConnectionState> {
-        self.state.read().await.get(agent_id).cloned()
     }
 
     /// Connects to an Agent by ID.
@@ -276,18 +271,6 @@ impl ConnectionManager {
         self.disconnect_agent_inner(true).await;
     }
 
-    /// Cancels any active reconnect loop and sets the agent to Disconnected.
-    pub async fn cancel_all_reconnects(&self) {
-        cancel_any_reconnect(&self.reconnect_cancel);
-        // Set any Reconnecting agents to Disconnected.
-        let mut states = self.state.write().await;
-        for state in states.values_mut() {
-            if matches!(state, ConnectionState::Reconnecting { .. }) {
-                *state = ConnectionState::Disconnected;
-            }
-        }
-    }
-
     /// Internal disconnect. When `set_manual` is true, sets the manual
     /// disconnect flag so the disconnect callback won't trigger reconnect.
     async fn disconnect_agent_inner(&self, set_manual: bool) {
@@ -325,18 +308,6 @@ impl ConnectionManager {
         let client = self.ws_client.lock().await;
         let client = client.as_ref().ok_or(WsError::Closed)?;
         client.send_binary(header, data).await
-    }
-
-    /// Fetches full Agent info from the connected Agent.
-    pub async fn get_info(&self) -> Result<InfoResponse, WsError> {
-        let resp = self.send_request::<()>(MessageType::GetInfo, None).await?;
-        let info: InfoResponse =
-            resp.parse_payload::<InfoResponse>()?
-                .ok_or_else(|| WsError::AgentError {
-                    code: 500,
-                    message: "empty info response".into(),
-                })?;
-        Ok(info)
     }
 
     /// Shuts down the connection manager.
