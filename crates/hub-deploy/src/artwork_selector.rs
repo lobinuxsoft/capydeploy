@@ -1,74 +1,12 @@
-//! Artwork selection, classification, and config building.
+//! Artwork classification and config building.
 //!
-//! Wraps the SteamGridDB client for artwork search and provides
-//! utilities for classifying artwork sources and building protocol configs.
+//! Utilities for classifying artwork sources and building protocol configs.
 
 use std::path::Path;
 
 use capydeploy_protocol::types::ArtworkConfig;
-use capydeploy_steamgriddb::Client as SteamGridDbClient;
-use capydeploy_steamgriddb::types::{ImageData, ImageFilters, SearchResult};
 
-use crate::error::DeployError;
 use crate::types::{ArtworkAssignment, ArtworkSource, GameSetup, LocalArtwork};
-
-/// Wrapper around the SteamGridDB client for artwork search and download.
-pub struct ArtworkSelector {
-    client: Option<SteamGridDbClient>,
-}
-
-impl ArtworkSelector {
-    /// Creates a new selector with an optional SteamGridDB client.
-    pub fn new(client: Option<SteamGridDbClient>) -> Self {
-        Self { client }
-    }
-
-    /// Searches for games on SteamGridDB.
-    pub async fn search_games(&self, term: &str) -> Result<Vec<SearchResult>, DeployError> {
-        let client = self
-            .client
-            .as_ref()
-            .ok_or_else(|| DeployError::Artwork("SteamGridDB client not configured".into()))?;
-        Ok(client.search(term).await?)
-    }
-
-    /// Returns artwork images for a game by type.
-    pub async fn get_artwork(
-        &self,
-        game_id: i32,
-        art_type: &str,
-        filters: Option<&ImageFilters>,
-        page: i32,
-    ) -> Result<Vec<ImageData>, DeployError> {
-        let client = self
-            .client
-            .as_ref()
-            .ok_or_else(|| DeployError::Artwork("SteamGridDB client not configured".into()))?;
-
-        let result = match art_type {
-            "grid" => client.get_grids(game_id, filters, page).await?,
-            "hero" => client.get_heroes(game_id, filters, page).await?,
-            "logo" => client.get_logos(game_id, filters, page).await?,
-            "icon" => client.get_icons(game_id, filters, page).await?,
-            other => {
-                return Err(DeployError::Artwork(format!(
-                    "unknown artwork type: {other}"
-                )));
-            }
-        };
-
-        Ok(result)
-    }
-
-    /// Downloads an image from a URL.
-    pub async fn download_image(&self, url: &str) -> Result<Vec<u8>, DeployError> {
-        let client = self
-            .client
-            .as_ref()
-            .ok_or_else(|| DeployError::Artwork("SteamGridDB client not configured".into()))?;
-        Ok(client.download_image(url).await?)
-    }
-}
 
 /// Classifies an artwork path as Remote, Local, or None.
 pub fn classify_artwork_source(path: &str) -> ArtworkSource {

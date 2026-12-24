@@ -10,15 +10,10 @@ description = "mDNS service discovery for CapyDeploy agents"
 capydeploy-protocol = { workspace = true }
 mdns-sd = { workspace = true }
 tokio = { workspace = true }
-tokio-util = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
 if-addrs = { workspace = true }
 hostname = { workspace = true }
-
-[dev-dependencies]
-tokio = { workspace = true }
 
 [lints]
 workspace = true

@@ -9,16 +9,12 @@ members = [
     "crates/telemetry",
     "crates/console-log",
     "crates/game-log",
-    "crates/file-ops",
     "crates/data-channel",
 
     "crates/steamgriddb",
     "crates/hub-connection",
     "crates/hub-deploy",
     "crates/hub-games",
-    "crates/hub-telemetry",
-    "crates/hub-console-log",
-    "crates/hub-settings",
     "crates/updater",
     "crates/hub-ssh",
     "crates/desktop-entry",
@@ -59,15 +55,11 @@ capydeploy-agent-server = { path = "crates/agent-server" }
 capydeploy-telemetry = { path = "crates/telemetry" }
 capydeploy-console-log = { path = "crates/console-log" }
 capydeploy-game-log = { path = "crates/game-log" }
-capydeploy-file-ops = { path = "crates/file-ops" }
 
 capydeploy-steamgriddb = { path = "crates/steamgriddb" }
 capydeploy-hub-connection = { path = "crates/hub-connection" }
 capydeploy-hub-deploy = { path = "crates/hub-deploy" }
 capydeploy-hub-games = { path = "crates/hub-games" }
-capydeploy-hub-telemetry = { path = "crates/hub-telemetry" }
-capydeploy-hub-console-log = { path = "crates/hub-console-log" }
-capydeploy-hub-settings = { path = "crates/hub-settings" }
 capydeploy-data-channel = { path = "crates/data-channel" }
 capydeploy-updater = { path = "crates/updater" }
 capydeploy-hub-ssh = { path = "crates/hub-ssh" }

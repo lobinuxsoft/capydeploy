@@ -1,7 +1,6 @@
 use std::net::IpAddr;
 
 use mdns_sd::{ServiceDaemon, ServiceInfo as MdnsServiceInfo};
-use tokio_util::sync::CancellationToken;
 
 use crate::DiscoveryError;
 use crate::types::{SERVICE_NAME, ServiceInfo};
@@ -90,13 +89,6 @@ impl Server {
     /// Returns the service info being advertised.
     pub fn info(&self) -> &ServiceInfo {
         &self.info
-    }
-
-    /// Starts the server and runs until the cancellation token is triggered.
-    pub async fn run_context(&mut self, cancel: CancellationToken) -> Result<(), DiscoveryError> {
-        self.start()?;
-        cancel.cancelled().await;
-        self.stop()
     }
 }
 

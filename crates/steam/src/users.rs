@@ -62,19 +62,6 @@ pub fn get_users_with_paths(paths: &Paths) -> Result<Vec<User>, SteamError> {
     Ok(users)
 }
 
-/// Returns the first user that has shortcuts, or the first user if none do.
-pub fn get_first_user_with_shortcuts() -> Result<Option<User>, SteamError> {
-    let users = get_users()?;
-
-    for u in &users {
-        if u.has_shortcuts {
-            return Ok(Some(u.clone()));
-        }
-    }
-
-    Ok(users.into_iter().next())
-}
-
 /// Converts a string user ID to u32.
 pub fn user_id_to_u32(user_id: &str) -> Result<u32, std::num::ParseIntError> {
     user_id.parse::<u32>()

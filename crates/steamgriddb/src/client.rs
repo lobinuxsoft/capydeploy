@@ -3,11 +3,17 @@
 //! Async HTTP client using `reqwest` with Bearer token authentication.
 
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
-use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
+use reqwest::header::{AUTHORIZATION, HeaderValue};
 
 use crate::types::{ApiResponse, ImageData, ImageFilters, SearchResult};
 
 const DEFAULT_BASE_URL: &str = "https://www.steamgriddb.com/api/v2";
+
+/// Upper bound for one request, so a stalled server can't hang a command.
+const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Largest image `download_image` accepts (SteamGridDB heroes stay well below).
+const MAX_IMAGE_BYTES: usize = 50 * 1024 * 1024;
 
 /// Errors from the SteamGridDB client.
 #[derive(Debug, thiserror::Error)]
@@ -23,29 +29,33 @@ pub enum Error {
 
     #[error("invalid API key")]
     InvalidKey,
+
+    #[error("image larger than {MAX_IMAGE_BYTES} bytes")]
+    TooLarge,
 }
 
 /// SteamGridDB API client.
 pub struct Client {
     http: reqwest::Client,
+    /// Sent only to the SteamGridDB API, never to image hosts.
+    auth: HeaderValue,
     base_url: String,
 }
 
 impl Client {
     /// Creates a new client with the given API key.
     pub fn new(api_key: &str) -> Result<Self, Error> {
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            AUTHORIZATION,
-            HeaderValue::from_str(&format!("Bearer {api_key}")).map_err(|_| Error::InvalidKey)?,
-        );
+        let mut auth =
+            HeaderValue::from_str(&format!("Bearer {api_key}")).map_err(|_| Error::InvalidKey)?;
+        auth.set_sensitive(true);
 
         let http = reqwest::Client::builder()
-            .default_headers(headers)
+            .timeout(REQUEST_TIMEOUT)
             .build()?;
 
         Ok(Self {
             http,
+            auth,
             base_url: DEFAULT_BASE_URL.to_string(),
         })
     }
@@ -60,7 +70,13 @@ impl Client {
     /// Performs an authenticated GET request.
     async fn get(&self, endpoint: &str, params: &[(String, String)]) -> Result<Vec<u8>, Error> {
         let url = format!("{}{}", self.base_url, endpoint);
-        let resp = self.http.get(&url).query(params).send().await?;
+        let resp = self
+            .http
+            .get(&url)
+            .header(AUTHORIZATION, self.auth.clone())
+            .query(params)
+            .send()
+            .await?;
         let status = resp.status();
 
         if !status.is_success() {
@@ -138,9 +154,9 @@ impl Client {
         Ok(resp.data)
     }
 
-    /// Downloads image data from a URL.
+    /// Downloads image data from a URL (without the API key, capped in size).
     pub async fn download_image(&self, url: &str) -> Result<Vec<u8>, Error> {
-        let resp = self.http.get(url).send().await?;
+        let mut resp = self.http.get(url).send().await?;
         let status = resp.status();
         if !status.is_success() {
             return Err(Error::Api {
@@ -148,7 +164,20 @@ impl Client {
                 body: "download failed".into(),
             });
         }
-        Ok(resp.bytes().await?.to_vec())
+        if resp
+            .content_length()
+            .is_some_and(|len| len > MAX_IMAGE_BYTES as u64)
+        {
+            return Err(Error::TooLarge);
+        }
+        let mut data = Vec::new();
+        while let Some(chunk) = resp.chunk().await? {
+            if data.len() + chunk.len() > MAX_IMAGE_BYTES {
+                return Err(Error::TooLarge);
+            }
+            data.extend_from_slice(&chunk);
+        }
+        Ok(data)
     }
 }
 

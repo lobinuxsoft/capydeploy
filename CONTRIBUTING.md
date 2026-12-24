@@ -73,13 +73,15 @@ gh pr create --base development --title "feat: add artwork cache" --body "Closes
 
 ## Code Standards
 
-### Go Backend
+### Rust Backend
 
 | Item | Convention |
 |------|------------|
-| Packages | lowercase, single word (`config`, `device`, `shortcuts`) |
-| Exported | PascalCase (`DeviceClient`, `UploadGame`) |
-| Unexported | camelCase (`parseConfig`, `buildPath`) |
+| Crates | kebab-case, prefixed `capydeploy-` (`capydeploy-hub-deploy`) |
+| Types/Traits | PascalCase (`DeployOrchestrator`, `AgentConnection`) |
+| Functions/Variables | snake_case (`scan_files_for_upload`) |
+| Panics | No `unwrap`/`expect`/`panic!` outside tests (clippy denies them) |
+| Formatting | `cargo fmt`; CI runs `cargo clippy --all-targets -- -D warnings` |
 | Comments | English |
 
 ### Svelte/TypeScript Frontend
@@ -96,7 +98,7 @@ gh pr create --base development --title "feat: add artwork cache" --body "Closes
 
 - **Comments**: Write in English
 - **Type hints**: Always use them (TypeScript)
-- **Error handling**: Wrap errors with context in Go
+- **Error handling**: Return errors with context (`thiserror` / `anyhow`), never panic on input
 - **Security**: Never log credentials or pairing tokens
 
 ## Building the Project
@@ -111,8 +113,8 @@ gh pr create --base development --title "feat: add artwork cache" --body "Closes
 build_all.bat
 
 # Individual apps (from their directory)
-cd apps/hub && ./build.sh
-cd apps/agents/desktop && ./build.sh
+cd apps/hub-tauri && ./build.sh
+cd apps/agents/agent-tauri && ./build.sh
 ```
 
 ## Labels

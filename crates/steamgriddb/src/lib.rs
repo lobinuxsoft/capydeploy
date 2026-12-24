@@ -1,9 +1,8 @@
 //! SteamGridDB API client for artwork search and download.
 //!
 //! Provides an async client for the [SteamGridDB](https://www.steamgriddb.com)
-//! API v2 with optional disk caching for downloaded images.
+//! API v2.
 
-pub mod cache;
 pub mod client;
 pub mod types;
 

@@ -159,10 +159,16 @@ impl WsClient {
         let (tx, rx) = oneshot::channel();
         self.pending.lock().await.insert(id.clone(), tx);
 
-        self.write_tx
+        if self
+            .write_tx
             .send(tungstenite::Message::Text(json.into()))
             .await
-            .map_err(|_| WsError::Closed)?;
+            .is_err()
+        {
+            // Don't leave the waiter behind when the write pump is gone.
+            self.pending.lock().await.remove(&id);
+            return Err(WsError::Closed);
+        }
 
         let result = tokio::time::timeout(WS_REQUEST_TIMEOUT, rx).await;
 
@@ -236,10 +242,16 @@ impl WsClient {
         let (tx, rx) = oneshot::channel();
         self.pending.lock().await.insert(id.clone(), tx);
 
-        self.write_tx
+        if self
+            .write_tx
             .send(tungstenite::Message::Binary(frame.into()))
             .await
-            .map_err(|_| WsError::Closed)?;
+            .is_err()
+        {
+            // Don't leave the waiter behind when the write pump is gone.
+            self.pending.lock().await.remove(&id);
+            return Err(WsError::Closed);
+        }
 
         // Binary transfers use a longer timeout to handle slow disk I/O
         // and network conditions during large chunk uploads.

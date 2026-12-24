@@ -13,7 +13,6 @@ use tracing_subscriber::EnvFilter;
 
 use capydeploy_hub_connection::ConnectionManager;
 use capydeploy_hub_connection::pairing::TokenStore;
-use capydeploy_hub_telemetry::TelemetryHub;
 
 use capydeploy_updater::App;
 use capydeploy_updater::tauri_commands::UpdateState;
@@ -60,10 +59,6 @@ pub fn run() {
 
     let hub_state = HubState {
         connection_mgr: mgr.clone(),
-        telemetry_hub: Arc::new(tokio::sync::Mutex::new(TelemetryHub::new())),
-        console_hub: Arc::new(tokio::sync::Mutex::new(
-            capydeploy_hub_console_log::ConsoleLogHub::new(),
-        )),
         config: Arc::new(tokio::sync::Mutex::new(cfg)),
         deploy_cancel: Arc::new(tokio::sync::Mutex::new(None)),
         ssh: Arc::new(tokio::sync::Mutex::new(None)),
@@ -109,15 +104,9 @@ pub fn run() {
             capydeploy_updater::tauri_commands::check_for_update,
             capydeploy_updater::tauri_commands::install_update,
             commands::settings::get_hub_info,
-            commands::settings::get_hub_name,
             commands::settings::set_hub_name,
             commands::settings::get_steamgriddb_api_key,
             commands::settings::set_steamgriddb_api_key,
-            commands::settings::get_cache_size,
-            commands::settings::clear_image_cache,
-            commands::settings::open_cache_folder,
-            commands::settings::get_image_cache_enabled,
-            commands::settings::set_image_cache_enabled,
             commands::settings::get_game_log_directory,
             commands::settings::set_game_log_directory,
             // Deploy

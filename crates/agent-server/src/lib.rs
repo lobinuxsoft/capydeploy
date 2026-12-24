@@ -3,8 +3,6 @@
 //! Accepts a single Hub connection at a time over WebSocket, dispatches
 //! JSON and binary messages to a [`Handler`] trait, and manages the
 //! connection lifecycle (ping/pong, graceful shutdown).
-//!
-//! Port of the Go `apps/agents/desktop/wsserver.go` module.
 
 mod binary;
 mod connection;
@@ -35,8 +33,8 @@ pub enum ServerError {
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
 
-    #[error("server already running")]
-    AlreadyRunning,
+    #[error("WebSocket handshake timed out")]
+    HandshakeTimeout,
 
     #[error("hub already connected")]
     HubAlreadyConnected,

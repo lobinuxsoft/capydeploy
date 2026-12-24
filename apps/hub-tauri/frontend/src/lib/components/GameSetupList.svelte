@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Card, Dialog, Input, Progress } from '$lib/components/ui';
+	import { Button, Dialog, Input, Progress } from '$lib/components/ui';
 	import { gameSetups, uploadProgress } from '$lib/stores/games';
 	import { targetConnected } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';

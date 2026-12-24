@@ -1,7 +1,6 @@
 <script lang="ts">
-	import Card from './ui/Card.svelte';
 	import Button from './ui/Button.svelte';
-	import { GetAuthorizedHubs, RevokeHub, EventsOn, EventsOff } from '$lib/wailsjs';
+	import { GetAuthorizedHubs, RevokeHub, EventsOn } from '$lib/wailsjs';
 	import { toast } from '$lib/stores/toast';
 	import { Monitor, Trash2, ShieldCheck, ChevronDown, ChevronRight } from 'lucide-svelte';
 	import { browser } from '$app/environment';
@@ -83,18 +82,18 @@
 		loadHubs();
 
 		// Listen for hub changes (new pairing or revocation)
-		EventsOn('hubs:changed', () => {
+		const unsubChanged = EventsOn('hubs:changed', () => {
 			loadHubs();
 		});
 
 		// Listen for hub revocation events
-		EventsOn('auth:hub-revoked', (hubId: string) => {
+		const unsubRevoked = EventsOn('auth:hub-revoked', (hubId: string) => {
 			hubs = hubs.filter(h => h.id !== hubId);
 		});
 
 		return () => {
-			EventsOff('hubs:changed');
-			EventsOff('auth:hub-revoked');
+			unsubChanged();
+			unsubRevoked();
 		};
 	});
 </script>

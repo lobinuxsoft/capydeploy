@@ -205,9 +205,11 @@ async fn collection_loop(
         }
     }
 
-    // Mark as stopped.
-    let mut state = inner.lock().await;
-    state.cancel = None;
+    // Mark as stopped, unless `stop()` already did. After a quick stop/start the
+    // slot holds the new loop's token, which this old loop must not clear.
+    if !cancel.is_cancelled() {
+        inner.lock().await.cancel = None;
+    }
 }
 
 /// Periodic flush loop.

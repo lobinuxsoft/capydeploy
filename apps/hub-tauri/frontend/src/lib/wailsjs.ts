@@ -15,17 +15,18 @@ import type {
 // ---------------------------------------------------------------------------
 
 export function EventsOn(name: string, cb: (...data: any[]) => void): () => void {
-	let unlisten: UnlistenFn | null = null;
-	listen(name, (event) => cb(event.payload)).then((fn) => {
-		unlisten = fn;
+	let disposed = false;
+	const promise: Promise<UnlistenFn> = listen(name, (event) => {
+		if (!disposed) cb(event.payload);
 	});
+	promise.catch(() => {});
 	return () => {
-		if (unlisten) unlisten();
+		if (disposed) return;
+		disposed = true;
+		// Works whether listen() already resolved or resolves later:
+		// the unlisten runs as soon as it is available.
+		promise.then((fn) => fn()).catch(() => {});
 	};
-}
-
-export function EventsOff(_name: string): void {
-	// No-op — Tauri uses the unlisten function returned by EventsOn.
 }
 
 // ---------------------------------------------------------------------------
@@ -123,22 +124,15 @@ export const UpdateGameArtwork = (
 
 export const GetVersion = () => invoke<VersionInfo>('get_version');
 export const GetHubInfo = () => invoke<HubInfo>('get_hub_info');
-export const GetHubName = () => invoke<string>('get_hub_name');
 export const SetHubName = (name: string) => invoke<void>('set_hub_name', { name });
 
 // ---------------------------------------------------------------------------
-// Settings / Cache
+// Settings
 // ---------------------------------------------------------------------------
 
 export const GetSteamGridDBAPIKey = () => invoke<string>('get_steamgriddb_api_key');
 export const SetSteamGridDBAPIKey = (key: string) =>
 	invoke<void>('set_steamgriddb_api_key', { key });
-export const GetCacheSize = () => invoke<number>('get_cache_size');
-export const ClearImageCache = () => invoke<void>('clear_image_cache');
-export const OpenCacheFolder = () => invoke<void>('open_cache_folder');
-export const GetImageCacheEnabled = () => invoke<boolean>('get_image_cache_enabled');
-export const SetImageCacheEnabled = (enabled: boolean) =>
-	invoke<void>('set_image_cache_enabled', { enabled });
 
 // ---------------------------------------------------------------------------
 // Filesystem browser
@@ -150,7 +144,6 @@ export const FsMkdir = (path: string) => invoke<void>('fs_mkdir', { path });
 export const FsDelete = (path: string) => invoke<void>('fs_delete', { path });
 export const FsRename = (oldPath: string, newPath: string) =>
 	invoke<void>('fs_rename', { oldPath, newPath });
-export const FsDownload = (path: string) => invoke<void>('fs_download', { path });
 export const FsDownloadPath = (path: string, isDir: boolean) =>
 	invoke<number>('fs_download_path', { path, isDir });
 export const FsDownloadBatch = (paths: [string, boolean][]) =>
