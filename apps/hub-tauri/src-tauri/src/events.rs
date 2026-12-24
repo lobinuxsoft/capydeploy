@@ -117,7 +117,7 @@ pub async fn event_loop(handle: AppHandle, mgr: Arc<ConnectionManager>) {
             }
 
             ConnectionEvent::AgentEvent {
-                agent_id,
+                agent_id: _,
                 msg_type,
                 message,
             } => {
