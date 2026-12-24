@@ -38,7 +38,8 @@ pub fn parse_shortcuts_vdf(data: &[u8]) -> Result<Vec<ShortcutInfo>, SteamError>
     let (name, new_pos) = read_string(data, pos)?;
     pos = new_pos;
 
-    if name != "shortcuts" {
+    // Key case is not stable: Steam writes both `shortcuts` and `Shortcuts`.
+    if !name.eq_ignore_ascii_case("shortcuts") {
         return Err(SteamError::Vdf(format!(
             "expected root key 'shortcuts', got '{name}'"
         )));
@@ -101,11 +102,11 @@ fn parse_shortcut_entry(data: &[u8], mut pos: usize) -> Result<(ShortcutInfo, us
                 let (val, new_pos) = read_string(data, pos)?;
                 pos = new_pos;
 
-                match key.as_str() {
-                    "AppName" | "appname" => sc.name = val,
-                    "Exe" | "exe" => sc.exe = val,
-                    "StartDir" | "startdir" | "StartDir\x00" => sc.start_dir = val,
-                    "LaunchOptions" | "launchoptions" => sc.launch_options = val,
+                match key.to_ascii_lowercase().as_str() {
+                    "appname" => sc.name = val,
+                    "exe" => sc.exe = val,
+                    "startdir" => sc.start_dir = val,
+                    "launchoptions" => sc.launch_options = val,
                     _ => {}
                 }
             }
@@ -119,14 +120,14 @@ fn parse_shortcut_entry(data: &[u8], mut pos: usize) -> Result<(ShortcutInfo, us
                     u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]);
                 pos += 4;
 
-                match key.as_str() {
+                match key.to_ascii_lowercase().as_str() {
                     "appid" => sc.app_id = val,
-                    "LastPlayTime" | "lastplaytime" => sc.last_played = val as i64,
+                    "lastplaytime" => sc.last_played = val as i64,
                     _ => {}
                 }
             }
             VDF_TYPE_OBJECT => {
-                if key == "tags" {
+                if key.eq_ignore_ascii_case("tags") {
                     let (tags, new_pos) = parse_tags(data, pos)?;
                     pos = new_pos;
                     sc.tags = tags;
