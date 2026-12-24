@@ -392,6 +392,7 @@ dependencies = [
  "capydeploy-agent-server",
  "capydeploy-console-log",
  "capydeploy-data-channel",
+ "capydeploy-desktop-entry",
  "capydeploy-discovery",
  "capydeploy-game-log",
  "capydeploy-protocol",
@@ -444,6 +445,15 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "capydeploy-desktop-entry"
+version = "0.1.0"
+dependencies = [
+ "glib",
+ "tempfile",
  "tracing",
 ]
 
@@ -578,6 +588,7 @@ dependencies = [
  "base64 0.22.1",
  "capydeploy-console-log",
  "capydeploy-data-channel",
+ "capydeploy-desktop-entry",
  "capydeploy-discovery",
  "capydeploy-hub-connection",
  "capydeploy-hub-console-log",

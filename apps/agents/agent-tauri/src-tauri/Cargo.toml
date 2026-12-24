@@ -34,6 +34,7 @@ capydeploy-console-log = { workspace = true }
 capydeploy-game-log = { workspace = true }
 capydeploy-data-channel = { workspace = true }
 capydeploy-updater = { workspace = true, features = ["tauri"] }
+capydeploy-desktop-entry = { workspace = true }
 
 # Core
 tokio = { workspace = true }
