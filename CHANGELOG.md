@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.7](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.6...v1.5.7) (2026-12-24)
+
+
+### Bug Fixes
+
+* drop the agent_id binding left unused in the Hub event loop ([9a6d642](https://github.com/lobinuxsoft/capydeploy/commit/9a6d642af2dd3f4ff8a27186d645832c141527e0))
+* plug resource leaks and remove dead code found in the audit ([c0a7a7c](https://github.com/lobinuxsoft/capydeploy/commit/c0a7a7c8f030393db148b0ee055ac0af7b24ca8b))
+* plug resource leaks and remove dead code found in the audit ([b6c6e62](https://github.com/lobinuxsoft/capydeploy/commit/b6c6e62cfc6946a090974a94af356ec6f263b988))
+* plug resource leaks and remove unused code (audit) ([b17e935](https://github.com/lobinuxsoft/capydeploy/commit/b17e9352a241fe3a2522d961e624cddf4a703941))
+* plug resource leaks and remove unused code (audit) ([#304](https://github.com/lobinuxsoft/capydeploy/issues/304)) ([b17e935](https://github.com/lobinuxsoft/capydeploy/commit/b17e9352a241fe3a2522d961e624cddf4a703941))
+* rely on cancel instead of new timeouts ([63dfe0f](https://github.com/lobinuxsoft/capydeploy/commit/63dfe0fab4a53a77fe003f8992d285da6e52fe52))
+
 ## [1.5.6](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.5...v1.5.6) (2026-12-24)
 
 
