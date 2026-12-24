@@ -29,9 +29,5 @@ pub const TCP_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// Timeout for the authentication handshake.
 pub const TCP_AUTH_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Longest silence allowed while receiving file data. A half-open connection
-/// (e.g. the Hub dropped off Wi-Fi) ends the transfer instead of hanging.
-pub const TCP_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
-
 /// Capability string advertised by agents that support TCP data channel.
 pub const CAPABILITY_TCP_DATA_CHANNEL: &str = "tcp_data_channel";

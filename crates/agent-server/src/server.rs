@@ -18,9 +18,6 @@ use crate::ServerError;
 use crate::connection::{self, HubConnection, HubMeta};
 use crate::handler::Handler;
 
-/// How long a new client gets to finish the WebSocket handshake.
-const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
-
 /// Server configuration.
 #[derive(Debug, Clone, Default)]
 pub struct ServerConfig {
@@ -169,15 +166,9 @@ impl<H: Handler> AgentServer<H> {
         let mut ws_config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default();
         ws_config.max_message_size = Some(WS_MAX_MESSAGE_SIZE);
         ws_config.max_frame_size = Some(WS_MAX_MESSAGE_SIZE);
-        // Bounded so a client that never finishes the handshake can't hold
-        // this task (and its socket) forever.
-        let ws_stream = tokio::time::timeout(
-            HANDSHAKE_TIMEOUT,
-            accept_async_with_config(stream, Some(ws_config)),
-        )
-        .await
-        .map_err(|_| ServerError::HandshakeTimeout)?
-        .map_err(Box::new)?;
+        let ws_stream = accept_async_with_config(stream, Some(ws_config))
+            .await
+            .map_err(Box::new)?;
         tracing::info!(%peer_addr, "WebSocket connection established");
 
         let meta = HubMeta {

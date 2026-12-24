@@ -16,7 +16,7 @@ use crate::error::DataChannelError;
 use crate::wire::{
     read_file_checksum, read_file_header, read_token, write_auth_response, write_transfer_ack,
 };
-use crate::{TCP_AUTH_TIMEOUT, TCP_BUFFER_SIZE, TCP_CONNECT_TIMEOUT, TCP_IDLE_TIMEOUT};
+use crate::{TCP_AUTH_TIMEOUT, TCP_BUFFER_SIZE, TCP_CONNECT_TIMEOUT};
 
 /// Info returned after binding the listener (sent to Hub via WS).
 #[derive(Debug, Clone)]
@@ -364,8 +364,9 @@ fn validate_upload_path(path: &str) -> Result<(), DataChannelError> {
     Ok(())
 }
 
-/// Runs one read of an incoming transfer, stopping on cancel or when the Hub
-/// sends nothing for [`TCP_IDLE_TIMEOUT`].
+/// Runs one read of an incoming transfer, stopping as soon as the upload is
+/// cancelled (the Hub's Cancel button) instead of waiting for the next chunk.
+/// There is no time limit: a slow Hub is never cut off.
 async fn guarded<T>(
     cancel: &CancellationToken,
     read: impl Future<Output = Result<T, DataChannelError>>,
@@ -373,9 +374,7 @@ async fn guarded<T>(
     tokio::select! {
         biased;
         _ = cancel.cancelled() => Err(DataChannelError::Cancelled),
-        result = tokio::time::timeout(TCP_IDLE_TIMEOUT, read) => {
-            result.unwrap_or(Err(DataChannelError::Timeout))
-        }
+        result = read => result,
     }
 }
 

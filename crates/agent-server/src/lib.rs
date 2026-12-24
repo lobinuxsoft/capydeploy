@@ -33,9 +33,6 @@ pub enum ServerError {
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
 
-    #[error("WebSocket handshake timed out")]
-    HandshakeTimeout,
-
     #[error("hub already connected")]
     HubAlreadyConnected,
 

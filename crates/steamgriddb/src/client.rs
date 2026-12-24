@@ -9,9 +9,6 @@ use crate::types::{ApiResponse, ImageData, ImageFilters, SearchResult};
 
 const DEFAULT_BASE_URL: &str = "https://www.steamgriddb.com/api/v2";
 
-/// Upper bound for one request, so a stalled server can't hang a command.
-const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
-
 /// Largest image `download_image` accepts (SteamGridDB heroes stay well below).
 const MAX_IMAGE_BYTES: usize = 50 * 1024 * 1024;
 
@@ -49,9 +46,7 @@ impl Client {
             HeaderValue::from_str(&format!("Bearer {api_key}")).map_err(|_| Error::InvalidKey)?;
         auth.set_sensitive(true);
 
-        let http = reqwest::Client::builder()
-            .timeout(REQUEST_TIMEOUT)
-            .build()?;
+        let http = reqwest::Client::builder().build()?;
 
         Ok(Self {
             http,
