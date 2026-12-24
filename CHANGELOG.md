@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.5](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.4...v1.5.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* list installed games when shortcuts.vdf capitalises its root key ([6bc3d69](https://github.com/lobinuxsoft/capydeploy/commit/6bc3d69efcbe29d89da13b07f6dcc1df8b738484))
+* **steam:** ignore key case when reading shortcuts.vdf ([3846762](https://github.com/lobinuxsoft/capydeploy/commit/3846762cb6794e122819ffc9b2bbedca78241405))
+* **steam:** ignore key case when reading shortcuts.vdf ([7afcdc3](https://github.com/lobinuxsoft/capydeploy/commit/7afcdc38d88240c4e5d24422a1b565f3d53ec495)), refs [#296](https://github.com/lobinuxsoft/capydeploy/issues/296)
+
 ## [1.5.4](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.3...v1.5.4) (2026-12-23)
 
 
