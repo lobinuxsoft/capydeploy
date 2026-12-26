@@ -29,18 +29,14 @@
 		if (open) load();
 	});
 
+	// The dialog stays open: the system can fail to start a browser without
+	// telling us, and "Copy link" has to be at hand then.
 	async function openInBrowser(url: string) {
 		try {
 			await openExternal(url);
-			return true;
 		} catch (e) {
 			toast.error("Couldn't open the browser", `${e}. Use "Copy link" and paste it there.`);
-			return false;
 		}
-	}
-
-	async function openIssue(url: string) {
-		if (await openInBrowser(url)) open = false;
 	}
 
 	async function copyLink(url: string) {
@@ -77,7 +73,7 @@
 					<Copy class="mr-2 h-4 w-4" />
 					Copy link
 				</Button>
-				<Button variant="gradient" onclick={() => openIssue(url)}>
+				<Button variant="gradient" onclick={() => openInBrowser(url)}>
 					<ExternalLink class="mr-2 h-4 w-4" />
 					Continue on GitHub
 				</Button>
