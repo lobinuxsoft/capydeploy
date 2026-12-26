@@ -8,6 +8,10 @@ body:
       value: |
         Thanks for taking the time to report a bug! Please fill out the sections below.
 
+        **Issues are public.** Leave out pairing codes, tokens, API keys, IP addresses, and user or game names you want to keep private.
+
+        **Is it a security problem?** Don't open an issue: follow the [security policy](https://github.com/lobinuxsoft/capydeploy/security/policy) to report it in private.
+
   - type: dropdown
     id: component
     attributes:
@@ -50,7 +54,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Please provide your environment details
+      description: Please provide your environment details. **Report a problem** in the Hub, the Agent or the Decky plugin fills this in for you.
       value: |
         - OS: [e.g., Windows 11, Ubuntu 22.04]
         - CapyDeploy version: [e.g., 1.0.0]
@@ -62,7 +66,10 @@ body:
     id: logs
     attributes:
       label: Relevant Logs
-      description: Paste any error messages or logs here
+      description: |
+        Paste any error messages or logs here, after removing pairing codes, tokens, IP addresses and personal paths.
+        - Hub and Agent: start the app from a terminal to see its log.
+        - Decky plugin: the files are in `~/homebrew/logs/CapyDeploy/`.
       render: shell
 
   - type: checkboxes

@@ -393,6 +393,7 @@ dependencies = [
  "capydeploy-desktop-entry",
  "capydeploy-discovery",
  "capydeploy-game-log",
+ "capydeploy-issue-report",
  "capydeploy-protocol",
  "capydeploy-steam",
  "capydeploy-telemetry",
@@ -561,6 +562,7 @@ dependencies = [
  "capydeploy-hub-deploy",
  "capydeploy-hub-games",
  "capydeploy-hub-ssh",
+ "capydeploy-issue-report",
  "capydeploy-protocol",
  "capydeploy-steamgriddb",
  "capydeploy-updater",
@@ -578,6 +580,13 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+]
+
+[[package]]
+name = "capydeploy-issue-report"
+version = "0.1.0"
+dependencies = [
+ "windows-version",
 ]
 
 [[package]]
