@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use tauri::Emitter;
+use tauri::{AppHandle, Emitter};
 use tokio_util::sync::CancellationToken;
 
 use capydeploy_agent_server::{BinaryChunkHeader, Sender};
@@ -8,10 +8,11 @@ use capydeploy_data_channel::server::TcpDataServer;
 use capydeploy_protocol::constants::MessageType;
 use capydeploy_protocol::envelope::Message;
 use capydeploy_protocol::messages;
+use capydeploy_updater::progress::ProgressThrottle;
 
-use crate::handler::TauriAgentHandler;
+use crate::handler::{TauriAgentHandler, emit_local_operation, emit_operation};
 use crate::helpers::expand_path;
-use crate::state::{TrackedShortcut, UploadSession};
+use crate::state::{AgentState, TrackedShortcut, UploadSession};
 
 impl TauriAgentHandler {
     pub(crate) async fn handle_init_upload(&self, sender: Sender, msg: Message) {
@@ -55,8 +56,8 @@ impl TauriAgentHandler {
             transferred: 0,
             current_file: String::new(),
             active: true,
-            last_progress_pct: 0.0,
-            last_progress_time: std::time::Instant::now(),
+            progress_throttle: ProgressThrottle::default(),
+            overlay_open: true,
             data_channel_cancel: Some(dc_cancel),
         };
 
@@ -74,14 +75,7 @@ impl TauriAgentHandler {
             req.files.len()
         );
 
-        self.emit_operation(
-            &sender,
-            "install",
-            "start",
-            &req.config.game_name,
-            0.0,
-            "Iniciando instalación...",
-        );
+        self.emit_operation(&sender, "install", "start", &req.config.game_name, 0.0, "");
 
         // Bind TCP data channel *before* sending the response so the Hub
         // receives tcp_port/tcp_token in the InitUploadResponse itself.
@@ -116,7 +110,7 @@ impl TauriAgentHandler {
         let state = self.state.clone();
         let sender_clone = sender.clone();
         let upload_id_tcp = upload_id.clone();
-        let game_name_tcp = req.config.game_name.clone();
+        let app_handle = self.app_handle.clone();
         tokio::spawn(async move {
             // Receive files via TCP.
             let (progress_tx, mut progress_rx) = tokio::sync::mpsc::channel::<(i64, String)>(64);
@@ -125,7 +119,7 @@ impl TauriAgentHandler {
             let state_progress = state.clone();
             let sender_progress = sender_clone.clone();
             let uid_progress = upload_id_tcp.clone();
-            let game_name_progress = game_name_tcp.clone();
+            let app_progress = app_handle.clone();
             let progress_task = tokio::spawn(async move {
                 while let Some((bytes, file)) = progress_rx.recv().await {
                     let mut uploads = state_progress.uploads.lock().await;
@@ -134,14 +128,11 @@ impl TauriAgentHandler {
                         session.current_file = file.clone();
                         let pct = session.percentage();
                         let total = session.total_size;
-                        let elapsed = session.last_progress_time.elapsed();
-                        let should_emit = pct >= 100.0
-                            || (pct - session.last_progress_pct) >= 2.0
-                            || elapsed >= std::time::Duration::from_millis(500);
-                        if should_emit {
-                            session.last_progress_pct = pct;
-                            session.last_progress_time = std::time::Instant::now();
-                            drop(uploads);
+                        if session.progress_due() {
+                            session.overlay_open = true;
+                            // Emit while holding the lock: once the upload is
+                            // completed or cancelled its session is gone, so a
+                            // late tick can't reopen the overlay.
                             let evt = messages::UploadProgressEvent {
                                 upload_id: uid_progress.clone(),
                                 transferred_bytes: bytes,
@@ -156,32 +147,29 @@ impl TauriAgentHandler {
                             ) {
                                 let _ = sender_progress.send_msg(m);
                             }
-                            // Also emit operation event for frontend.
-                            let op_evt = messages::OperationEvent {
-                                event_type: "install".into(),
-                                status: "progress".into(),
-                                game_name: game_name_progress.clone(),
-                                progress: pct,
-                                message: String::new(),
-                            };
-                            if let Ok(m) = Message::new(
-                                uuid::Uuid::new_v4().to_string(),
-                                MessageType::OperationEvent,
-                                Some(&op_evt),
-                            ) {
-                                let _ = sender_progress.send_msg(m);
-                            }
-                        } else {
-                            drop(uploads);
+                            emit_operation(
+                                &app_progress,
+                                &sender_progress,
+                                "install",
+                                "progress",
+                                &session.game_name,
+                                pct,
+                                "",
+                            );
                         }
                     }
                 }
             });
 
-            match tcp_server
+            let received = tcp_server
                 .accept_and_receive(listener, &dc_info.token, progress_tx)
-                .await
-            {
+                .await;
+
+            // The transfer owned the progress sender, so the channel is closed
+            // and the forwarder ends once it has drained the last updates.
+            let _ = progress_task.await;
+
+            match received {
                 Ok(total) => {
                     tracing::info!(
                         total_bytes = total,
@@ -191,10 +179,11 @@ impl TauriAgentHandler {
                 Err(e) => {
                     tracing::warn!("TCP data channel transfer failed for {upload_id_tcp}: {e}");
                     // WS fallback will handle the upload if Hub retries via WS.
+                    if !state.has_hub() {
+                        close_interrupted_uploads(&app_handle, &state).await;
+                    }
                 }
             }
-
-            progress_task.abort();
         });
     }
 
@@ -286,16 +275,8 @@ impl TauriAgentHandler {
         let transferred = session.transferred;
         let game_name = session.game_name.clone();
 
-        // Throttle progress events: emit only on ≥2% change, ≥500ms, or 100%.
-        let elapsed = session.last_progress_time.elapsed();
-        let should_emit = percentage >= 100.0
-            || (percentage - session.last_progress_pct) >= 2.0
-            || elapsed >= std::time::Duration::from_millis(500);
-
-        if should_emit {
-            session.last_progress_pct = percentage;
-            session.last_progress_time = std::time::Instant::now();
-        }
+        let should_emit = session.progress_due();
+        session.overlay_open |= should_emit;
         drop(uploads);
 
         if should_emit {
@@ -370,7 +351,7 @@ impl TauriAgentHandler {
             "complete",
             &session.game_name,
             100.0,
-            "Instalación completada",
+            "",
         );
 
         // Make executable on Linux
@@ -524,6 +505,17 @@ impl TauriAgentHandler {
                 req.upload_id,
                 game_path.display()
             );
+
+            // The Hub already knows, so this is only for the local window:
+            // without it the install overlay would stay up forever.
+            emit_local_operation(
+                &self.app_handle,
+                "install",
+                "error",
+                &session.game_name,
+                0.0,
+                "Cancelled by the Hub",
+            );
         }
         drop(uploads);
 
@@ -537,5 +529,24 @@ impl TauriAgentHandler {
         if let Ok(reply) = msg.reply(MessageType::OperationResult, Some(&resp)) {
             let _ = sender.send_msg(reply);
         }
+    }
+}
+
+/// Closes the install overlay of uploads whose Hub went away.
+///
+/// Nothing else would: the overlay covers the whole window and only closes when
+/// the operation ends. Files still in flight on the data channel bring it back.
+pub(crate) async fn close_interrupted_uploads(app: &AppHandle, state: &AgentState) {
+    let mut uploads = state.uploads.lock().await;
+    for session in uploads.values_mut().filter(|s| s.overlay_open) {
+        session.overlay_open = false;
+        emit_local_operation(
+            app,
+            "install",
+            "error",
+            &session.game_name,
+            0.0,
+            "The Hub disconnected",
+        );
     }
 }

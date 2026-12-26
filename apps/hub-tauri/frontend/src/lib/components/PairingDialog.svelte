@@ -59,10 +59,10 @@
 	}
 </script>
 
-<Dialog bind:open title="Emparejar con {agentName}" onclose={handleCancel}>
+<Dialog bind:open title="Pair with {agentName}" onclose={handleCancel}>
 	<div class="space-y-4">
 		<p class="text-sm text-muted-foreground">
-			Ingresa el codigo de 6 digitos que aparece en el Agent.
+			Enter the 6-digit code shown on the device.
 		</p>
 
 		<Input
@@ -89,7 +89,7 @@
 				{#if loading}
 					<Loader2 class="mr-2 h-4 w-4 animate-spin" />
 				{/if}
-				Emparejar
+				Pair
 			</Button>
 		</div>
 	</div>

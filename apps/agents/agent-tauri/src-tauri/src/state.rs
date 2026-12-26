@@ -5,6 +5,8 @@ use std::sync::atomic::AtomicBool;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
+use capydeploy_updater::progress::ProgressThrottle;
+
 use crate::auth::AuthManager;
 use crate::config::AgentConfig;
 use crate::handlers::filesystem::FsSandbox;
@@ -42,6 +44,16 @@ pub struct AgentState {
     pub shutdown_token: CancellationToken,
 }
 
+impl AgentState {
+    /// Whether a Hub is connected right now.
+    pub fn has_hub(&self) -> bool {
+        self.hub_sender
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_some()
+    }
+}
+
 /// A shortcut tracked by the agent (created via CEF).
 #[derive(Debug, Clone)]
 pub struct TrackedShortcut {
@@ -70,15 +82,26 @@ pub struct UploadSession {
     pub transferred: i64,
     pub current_file: String,
     pub active: bool,
-    /// Last progress percentage emitted to the Hub (for throttling).
-    pub last_progress_pct: f64,
-    /// Last time a progress event was emitted (time-based safety net).
-    pub last_progress_time: std::time::Instant,
+    /// Limits how often progress is sent to the Hub and to our own window.
+    pub progress_throttle: ProgressThrottle,
+    /// Whether our window is showing this upload's overlay.
+    pub overlay_open: bool,
     /// Cancel token for an active TCP data channel (None if using WS).
     pub data_channel_cancel: Option<tokio_util::sync::CancellationToken>,
 }
 
 impl UploadSession {
+    /// Whether the current progress should be reported now.
+    ///
+    /// Time-based only: a "every 2%" rule floods the window on a fast network,
+    /// and each event restarts the bar's transition, so it barely moves.
+    pub fn progress_due(&self) -> bool {
+        self.progress_throttle.should_send(
+            u64::try_from(self.transferred).unwrap_or(0),
+            u64::try_from(self.total_size).ok(),
+        )
+    }
+
     pub fn percentage(&self) -> f64 {
         if self.total_size == 0 {
             return 0.0;

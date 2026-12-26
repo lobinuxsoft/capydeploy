@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui';
+	import { askConfirm } from '$lib/stores/confirm';
 	import { toast } from '$lib/stores/toast';
 	import type { FsEntry, UploadProgress } from '$lib/types';
 	import { FsList, FsMkdir, FsDelete, FsRename, FsDownloadPath, FsDownloadBatch, FsUpload, FsUploadLocal, FsCancelTransfer, EventsOn } from '$lib/wailsjs';
@@ -248,8 +249,14 @@
 	}
 
 	async function handleDelete(entry: FsEntry) {
-		const what = entry.isDir ? 'directory' : 'file';
-		if (!confirm(`Delete ${what} "${entry.name}"?`)) return;
+		const ok = await askConfirm({
+			title: entry.isDir ? 'Delete folder' : 'Delete file',
+			message: entry.isDir
+				? `Delete "${entry.name}" and everything in it from the device? This can't be undone.`
+				: `Delete "${entry.name}" from the device? This can't be undone.`,
+			action: 'Delete'
+		});
+		if (!ok) return;
 		loading = true;
 		try {
 			await FsDelete(entry.path);
@@ -263,12 +270,23 @@
 	}
 
 	async function handleDeleteSelected() {
-		const count = selectedPaths.size;
+		// Fixed now: what gets deleted is what the question names.
+		const selected = entries.filter(e => selectedPaths.has(e.path));
+		const count = selected.length;
 		if (count === 0) return;
-		if (!confirm(`Delete ${count} item(s)?`)) return;
+		if (count === 1) {
+			await handleDelete(selected[0]);
+			return;
+		}
+		const ok = await askConfirm({
+			title: `Delete ${count} items`,
+			message: `Delete ${count} items from the device, with everything in the folders? This can't be undone.`,
+			action: 'Delete'
+		});
+		if (!ok) return;
 		loading = true;
 		try {
-			for (const path of selectedPaths) await FsDelete(path);
+			for (const entry of selected) await FsDelete(entry.path);
 			selectedPaths = new Set();
 			await navigate(currentPath);
 			toast.success('Deleted', `${count} item(s) deleted`);
@@ -302,6 +320,11 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	// `autofocus` only works once per page load, so focus by hand.
+	function focusOnMount(node: HTMLInputElement) {
+		node.focus();
 	}
 
 	function startNewFolder() {
@@ -374,21 +397,25 @@
 			New Folder
 		</Button>
 
-		{#if selectedCount > 0}
-			<div class="w-px h-5 bg-border"></div>
-			<span class="text-xs text-muted-foreground">{selectedCount} selected</span>
-			<Button size="sm" variant="ghost" onclick={handleDownloadSelected} disabled={loading}>
-				<Download class="w-4 h-4 mr-1" />
-				Download
-			</Button>
-			<Button size="sm" variant="ghost" onclick={handleDeleteSelected} disabled={loading}>
-				<Trash2 class="w-4 h-4 mr-1 text-red-400" />
-				Delete
-			</Button>
-		{/if}
+		<!--
+			Always here, disabled with nothing selected. If the first click of a
+			double click added them, the toolbar could wrap and push the list
+			down, and the second click would land on another row.
+		-->
+		<div class="w-px h-5 bg-border"></div>
+		<Button size="sm" variant="ghost" onclick={handleDownloadSelected} disabled={loading || selectedCount === 0}>
+			<Download class="w-4 h-4 mr-1" />
+			Download
+		</Button>
+		<Button size="sm" variant="ghost" onclick={handleDeleteSelected} disabled={loading || selectedCount === 0}>
+			<Trash2 class="w-4 h-4 mr-1 text-red-400" />
+			Delete
+		</Button>
+	</div>
 
-		<!-- Breadcrumbs -->
-		<div class="flex items-center gap-1 text-sm text-muted-foreground overflow-x-auto ml-auto">
+	<!-- Path, and how many entries are selected -->
+	<div class="flex items-center gap-3 px-2">
+		<div class="flex flex-1 min-w-0 items-center gap-1 text-sm text-muted-foreground overflow-x-auto">
 			{#each breadcrumbs() as segment, i}
 				{#if i > 0}
 					<ChevronRight class="w-3 h-3 flex-shrink-0" />
@@ -402,6 +429,9 @@
 				</button>
 			{/each}
 		</div>
+		{#if selectedCount > 0}
+			<span class="text-xs text-muted-foreground whitespace-nowrap">{selectedCount} selected</span>
+		{/if}
 	</div>
 
 	<!-- New folder input -->
@@ -414,7 +444,7 @@
 				placeholder="Folder name..."
 				bind:value={newFolderName}
 				onkeydown={(e) => { if (e.key === 'Enter') confirmNewFolder(); if (e.key === 'Escape') creatingFolder = false; }}
-				autofocus
+				use:focusOnMount
 			/>
 			<Button size="sm" variant="ghost" onclick={confirmNewFolder}>Create</Button>
 			<Button size="sm" variant="ghost" onclick={() => creatingFolder = false}>Cancel</Button>
@@ -504,14 +534,13 @@
 									<File class="w-4 h-4 text-muted-foreground flex-shrink-0" />
 								{/if}
 								{#if renamingEntry?.path === entry.path}
-									<!-- svelte-ignore a11y_autofocus -->
 									<input
 										type="text"
 										class="flex-1 bg-transparent text-sm outline-none border-b border-primary"
 										bind:value={renameValue}
 										onkeydown={(e) => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') renamingEntry = null; }}
 										onclick={(e) => e.stopPropagation()}
-										autofocus
+										use:focusOnMount
 									/>
 								{:else}
 									<span class="truncate" title={entry.name}>{entry.name}</span>

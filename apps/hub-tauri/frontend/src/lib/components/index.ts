@@ -10,3 +10,4 @@ export { default as Telemetry } from './Telemetry.svelte';
 export { default as ConsoleLog } from './ConsoleLog.svelte';
 export { default as UpdateBanner } from './UpdateBanner.svelte';
 export { default as CheckForUpdates } from './CheckForUpdates.svelte';
+export { default as ConfirmDialog } from './ConfirmDialog.svelte';

@@ -144,6 +144,7 @@ pub struct InstalledGameDto {
 #[serde(rename_all = "camelCase")]
 pub struct ArtworkFileResultDto {
     pub path: String,
+    #[serde(rename = "dataURI")]
     pub data_uri: String,
     pub content_type: String,
     pub size: u64,

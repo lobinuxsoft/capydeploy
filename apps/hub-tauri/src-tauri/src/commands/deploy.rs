@@ -1,8 +1,13 @@
 //! Deploy-related Tauri commands (game setup CRUD + upload).
 
-use tauri::{AppHandle, Emitter, State};
+use std::time::Duration;
 
-use capydeploy_hub_deploy::GameSetup;
+use tauri::{AppHandle, Emitter, State};
+use tokio::sync::mpsc::Receiver;
+use tokio::time::Instant;
+
+use capydeploy_hub_deploy::{DeployEvent, GameSetup};
+use capydeploy_updater::progress::DEFAULT_INTERVAL as PROGRESS_INTERVAL;
 
 use crate::agent_adapter::DeployAdapter;
 use crate::state::HubState;
@@ -157,10 +162,10 @@ async fn upload_over_ssh(
     }
 
     let terminal = match &result {
-        Ok(_) => capydeploy_hub_deploy::DeployEvent::Completed {
+        Ok(_) => DeployEvent::Completed {
             agent_id: device_id.clone(),
         },
-        Err(e) => capydeploy_hub_deploy::DeployEvent::Failed {
+        Err(e) => DeployEvent::Failed {
             agent_id: device_id.clone(),
             error: e.to_string(),
         },
@@ -176,35 +181,74 @@ async fn upload_over_ssh(
 /// Forwards deploy events to the frontend as `upload:progress`.
 fn spawn_progress_forwarder(
     app: AppHandle,
-    mut rx: tokio::sync::mpsc::Receiver<capydeploy_hub_deploy::DeployEvent>,
+    rx: Receiver<DeployEvent>,
 ) -> tokio::task::JoinHandle<()> {
-    tokio::spawn(async move {
-        while let Some(event) = rx.recv().await {
-            let dto = match event {
-                capydeploy_hub_deploy::DeployEvent::Progress {
-                    progress, status, ..
-                } => UploadProgressDto {
-                    progress,
-                    status,
-                    error: None,
-                    done: false,
-                },
-                capydeploy_hub_deploy::DeployEvent::Completed { .. } => UploadProgressDto {
-                    progress: 1.0,
-                    status: "completed".into(),
-                    error: None,
-                    done: true,
-                },
-                capydeploy_hub_deploy::DeployEvent::Failed { error, .. } => UploadProgressDto {
-                    progress: 0.0,
-                    status: "failed".into(),
-                    error: Some(error),
-                    done: true,
-                },
-            };
-            let _ = app.emit("upload:progress", &dto);
+    tokio::spawn(forward_progress(rx, PROGRESS_INTERVAL, move |dto| {
+        let _ = app.emit("upload:progress", &dto);
+    }))
+}
+
+/// Sends at most one progress update per `interval`, always the newest one.
+///
+/// A fast network produces an update every few milliseconds. Each one restarts
+/// the progress bar's transition, so sending them all leaves the bar behind the
+/// percentage. A held update goes out when the interval ends, so the last step
+/// ("Creating shortcut...") is never lost. The end is sent right away.
+async fn forward_progress(
+    mut rx: Receiver<DeployEvent>,
+    interval: Duration,
+    mut emit: impl FnMut(UploadProgressDto),
+) {
+    let mut held: Option<UploadProgressDto> = None;
+    let mut next_send = Instant::now();
+    loop {
+        tokio::select! {
+            event = rx.recv() => {
+                let Some(event) = event else { break };
+                let dto = progress_dto(event);
+                if dto.done {
+                    held = None;
+                    emit(dto);
+                } else {
+                    held = Some(dto);
+                }
+            }
+            () = tokio::time::sleep_until(next_send), if held.is_some() => {
+                if let Some(dto) = held.take() {
+                    emit(dto);
+                }
+                next_send = Instant::now() + interval;
+            }
         }
-    })
+    }
+    if let Some(dto) = held {
+        emit(dto);
+    }
+}
+
+fn progress_dto(event: DeployEvent) -> UploadProgressDto {
+    match event {
+        DeployEvent::Progress {
+            progress, status, ..
+        } => UploadProgressDto {
+            progress,
+            status,
+            error: None,
+            done: false,
+        },
+        DeployEvent::Completed { .. } => UploadProgressDto {
+            progress: 1.0,
+            status: "completed".into(),
+            error: None,
+            done: true,
+        },
+        DeployEvent::Failed { error, .. } => UploadProgressDto {
+            progress: 0.0,
+            status: "failed".into(),
+            error: Some(error),
+            done: true,
+        },
+    }
 }
 
 #[tauri::command]
@@ -215,4 +259,100 @@ pub async fn cancel_upload(state: State<'_, HubState>) -> Result<(), String> {
         tracing::info!("deploy cancelled by user");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn progress(progress: f64, status: &str) -> DeployEvent {
+        DeployEvent::Progress {
+            agent_id: "a".into(),
+            progress,
+            status: status.into(),
+        }
+    }
+
+    /// Runs the forwarder over `events`, sent `gap` apart.
+    async fn forward(
+        events: Vec<DeployEvent>,
+        gap: Duration,
+        interval: Duration,
+    ) -> Vec<UploadProgressDto> {
+        let (tx, rx) = tokio::sync::mpsc::channel(64);
+        let sender = tokio::spawn(async move {
+            for event in events {
+                tx.send(event).await.unwrap();
+                tokio::time::sleep(gap).await;
+            }
+        });
+        let mut seen = Vec::new();
+        forward_progress(rx, interval, |dto| seen.push(dto)).await;
+        sender.await.unwrap();
+        seen
+    }
+
+    #[tokio::test]
+    async fn a_burst_becomes_few_updates_and_ends_done() {
+        let mut events: Vec<_> = (0..200)
+            .map(|i| progress(f64::from(i) / 200.0, "Uploading"))
+            .collect();
+        events.push(DeployEvent::Completed {
+            agent_id: "a".into(),
+        });
+        let seen = forward(events, Duration::ZERO, Duration::from_secs(60)).await;
+        assert!(seen.len() <= 3, "sent {} updates", seen.len());
+        assert!(seen.last().unwrap().done);
+        assert!(seen.iter().rev().skip(1).all(|dto| !dto.done));
+    }
+
+    #[tokio::test]
+    async fn a_held_step_goes_out_when_the_interval_ends() {
+        // The second step arrives inside the interval and nothing follows it
+        // for a while: it must still be shown.
+        let events = vec![
+            progress(0.85, "Sending"),
+            progress(0.9, "Creating shortcut..."),
+        ];
+        let (tx, rx) = tokio::sync::mpsc::channel(64);
+        let (seen_tx, mut seen_rx) = tokio::sync::mpsc::unbounded_channel();
+        let task = tokio::spawn(forward_progress(
+            rx,
+            Duration::from_millis(50),
+            move |dto| {
+                let _ = seen_tx.send(dto);
+            },
+        ));
+        for event in events {
+            tx.send(event).await.unwrap();
+        }
+        let last = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let dto = seen_rx.recv().await.unwrap();
+                if dto.status == "Creating shortcut..." {
+                    break dto;
+                }
+            }
+        })
+        .await
+        .unwrap();
+        assert!((last.progress - 0.9).abs() < f64::EPSILON);
+        drop(tx);
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn nothing_is_sent_after_a_failure() {
+        let events = vec![
+            progress(0.5, "Uploading"),
+            DeployEvent::Failed {
+                agent_id: "a".into(),
+                error: "no route".into(),
+            },
+        ];
+        let seen = forward(events, Duration::ZERO, Duration::from_secs(60)).await;
+        let last = seen.last().unwrap();
+        assert!(last.done);
+        assert_eq!(last.error.as_deref(), Some("no route"));
+    }
 }

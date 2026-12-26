@@ -349,5 +349,6 @@ body {
 	height: 100%;
 	background: linear-gradient(90deg, #f97316 0%, #fb923c 40%, #06b6d4 100%);
 	border-radius: 4px;
-	transition: width 0.3s ease;
+	/* Linear and short, like ui/Progress: every update restarts it. */
+	transition: width 0.15s linear;
 }

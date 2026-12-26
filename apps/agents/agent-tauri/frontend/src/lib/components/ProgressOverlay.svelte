@@ -51,11 +51,11 @@
 	function getOperationLabel(type: string): string {
 		switch (type) {
 			case 'install':
-				return 'Instalando';
+				return 'Installing';
 			case 'delete':
-				return 'Eliminando';
+				return 'Removing';
 			default:
-				return 'Procesando';
+				return 'Working';
 		}
 	}
 
@@ -87,7 +87,7 @@
 						{getOperationLabel(operation.type)}
 					</h3>
 					<p class="text-sm text-muted-foreground truncate">
-						{operation.gameName || 'Juego'}
+						{operation.gameName || 'Game'}
 					</p>
 				</div>
 			</div>
@@ -96,7 +96,7 @@
 			<div class="space-y-2">
 				<div class="h-2 rounded-full bg-secondary overflow-hidden">
 					<div
-						class="h-full transition-all duration-300 {operation.status === 'error' ? 'bg-destructive' : 'progress-gradient'}"
+						class="h-full transition-[width] duration-150 ease-linear {operation.status === 'error' ? 'bg-destructive' : 'progress-gradient'}"
 						style="width: {operation.progress}%"
 					></div>
 				</div>
@@ -105,13 +105,13 @@
 						{#if operation.message}
 							{operation.message}
 						{:else if operation.status === 'progress'}
-							Transfiriendo archivos...
+							Receiving files...
 						{:else if operation.status === 'complete'}
-							Completado
+							Done
 						{:else if operation.status === 'error'}
 							Error
 						{:else}
-							Iniciando...
+							Starting...
 						{/if}
 					</span>
 					<span class="font-mono">{operation.progress.toFixed(0)}%</span>
