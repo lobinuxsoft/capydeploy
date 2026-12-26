@@ -1,0 +1,13 @@
+/* Generated, do not edit: see docs/_tailwind/README.md */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.gradient-text {
+  background: linear-gradient(135deg, #f97316 0%, #fb923c 50%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+details summary::-webkit-details-marker { display: none; }
+pre { overflow-x: auto; }
