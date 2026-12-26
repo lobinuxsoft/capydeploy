@@ -78,6 +78,12 @@ The Hub and the Agent check GitHub Releases at startup and every 6 hours. When a
 
 The AppImage must sit in a folder you can write to (the auto-install puts it in `~/.local/bin`).
 
+### Reporting a problem
+
+Use **Report a problem** at the top of the Hub or the Agent, or in the Decky plugin's panel (in gaming mode it shows a QR code, so you can finish the report on your phone). It opens the [bug form](https://github.com/lobinuxsoft/capydeploy/issues/new?template=bug_report.yml) with your app version, OS and device type filled in. You see those details first, they hold no names, addresses or logs, and nothing is sent until you submit the form. You need a GitHub account.
+
+Report security problems in private: see [SECURITY.md](SECURITY.md).
+
 ## Building from Source (for contributors)
 
 ### Requirements
@@ -319,7 +325,8 @@ capydeploy/
 │   ├── hub-games/              # Hub game management
 │   ├── hub-ssh/                # Hub SSH mode (no Agent needed)
 │   ├── updater/                # Self-update from GitHub releases
-│   └── desktop-entry/          # Linux .desktop/icon registration
+│   ├── desktop-entry/          # Linux .desktop/icon registration
+│   └── issue-report/           # Prefilled GitHub issue for "Report a problem"
 ├── tests/wire_compat/          # Wire compatibility tests
 └── docs/                       # Documentation website (GitHub Pages)
 ```

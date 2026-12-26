@@ -161,6 +161,8 @@ pub fn run() {
             // Self-update
             capydeploy_updater::tauri_commands::check_for_update,
             capydeploy_updater::tauri_commands::install_update,
+            // Problem reports
+            commands::report::get_issue_report,
             // Settings
             commands::settings::set_name,
             commands::settings::get_install_path,

@@ -103,6 +103,8 @@ pub fn run() {
             // Self-update
             capydeploy_updater::tauri_commands::check_for_update,
             capydeploy_updater::tauri_commands::install_update,
+            // Problem reports
+            commands::report::get_issue_report,
             commands::settings::get_hub_info,
             commands::settings::set_hub_name,
             commands::settings::get_steamgriddb_api_key,

@@ -9,6 +9,7 @@ use tracing::{debug, warn};
 use capydeploy_hub_connection::{ConnectionEvent, ConnectionManager, ConnectionState};
 use capydeploy_protocol::console_log::ConsoleLogBatch;
 use capydeploy_protocol::constants::MessageType;
+use capydeploy_protocol::messages::OperationEvent;
 use capydeploy_protocol::telemetry::TelemetryStatusEvent;
 
 use crate::state::HubState;
@@ -17,10 +18,6 @@ use crate::types::{
 };
 
 /// Main event loop that bridges Rust events to the Tauri frontend.
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "pre-existing; split it when this function is next changed (#260)"
-)]
 pub async fn event_loop(handle: AppHandle, mgr: Arc<ConnectionManager>) {
     let Some(mut rx) = mgr.take_events().await else {
         warn!("events already taken");
@@ -160,31 +157,10 @@ pub async fn event_loop(handle: AppHandle, mgr: Arc<ConnectionManager>) {
                         }
                     }
 
-                    MessageType::UploadProgress => {
-                        if let Some(progress) = message
-                            .parse_payload::<capydeploy_protocol::types::UploadProgress>()
-                            .ok()
-                            .flatten()
-                        {
-                            // percentage() returns 0-100, frontend expects 0.0-1.0.
-                            let dto = UploadProgressDto {
-                                progress: progress.percentage() / 100.0,
-                                status: format!("{:?}", progress.status),
-                                error: if progress.error.is_empty() {
-                                    None
-                                } else {
-                                    Some(progress.error.clone())
-                                },
-                                done: matches!(
-                                    progress.status,
-                                    capydeploy_protocol::types::UploadStatus::Completed
-                                        | capydeploy_protocol::types::UploadStatus::Failed
-                                        | capydeploy_protocol::types::UploadStatus::Cancelled
-                                ),
-                            };
-                            let _ = handle.emit("upload:progress", &dto);
-                        }
-                    }
+                    // The deploy pipeline on this side already reports progress for
+                    // the whole install. The Agent's own count would make the bar
+                    // jump between two scales.
+                    MessageType::UploadProgress => {}
 
                     MessageType::GameLogWrapperStatus => {
                         if let Some(status) = message
@@ -197,40 +173,28 @@ pub async fn event_loop(handle: AppHandle, mgr: Arc<ConnectionManager>) {
                     }
 
                     MessageType::OperationEvent => {
-                        if let Some(evt) = message
-                            .parse_payload::<capydeploy_protocol::messages::OperationEvent>()
-                            .ok()
-                            .flatten()
+                        if let Some(evt) = message.parse_payload::<OperationEvent>().ok().flatten()
                         {
-                            let is_terminal = evt.status == "complete"
-                                || evt.status == "failed"
-                                || evt.status == "error";
-
-                            // If the agent reports failure/cancellation, cancel any
-                            // in-progress deploy so the Hub side stops sending data.
-                            if evt.status == "failed" || evt.status == "error" {
-                                let mut guard = state.deploy_cancel.lock().await;
-                                if let Some(token) = guard.take() {
-                                    token.cancel();
-                                    debug!(
-                                        "deploy cancelled: agent sent operation_event status={}",
-                                        evt.status
-                                    );
-                                }
+                            // Only a failed install matters here: progress and the
+                            // end of the install come from the deploy pipeline, and
+                            // deletes report through their own command.
+                            if let Some(reason) = install_failure(&evt)
+                                && let Some(token) = state.deploy_cancel.lock().await.take()
+                            {
+                                debug!(
+                                    "deploy cancelled: agent sent operation_event status={}",
+                                    evt.status
+                                );
+                                // Say why before the pipeline ends as "cancelled".
+                                let dto = UploadProgressDto {
+                                    progress: 0.0,
+                                    status: "failed".into(),
+                                    error: Some(reason),
+                                    done: true,
+                                };
+                                let _ = handle.emit("upload:progress", &dto);
+                                token.cancel();
                             }
-
-                            // Protocol uses 0-100 scale, frontend expects 0.0-1.0.
-                            let dto = UploadProgressDto {
-                                progress: evt.progress / 100.0,
-                                status: evt.status.clone(),
-                                error: if evt.message.is_empty() {
-                                    None
-                                } else {
-                                    Some(evt.message.clone())
-                                },
-                                done: is_terminal,
-                            };
-                            let _ = handle.emit("upload:progress", &dto);
                         }
                     }
 
@@ -240,5 +204,60 @@ pub async fn event_loop(handle: AppHandle, mgr: Arc<ConnectionManager>) {
                 }
             }
         }
+    }
+}
+
+/// The reason to show when the Agent reports that an install failed, or `None`
+/// for any other operation event.
+///
+/// `message` is informative on every status ("Installation completed" too), so
+/// only the status tells a failure apart.
+fn install_failure(evt: &OperationEvent) -> Option<String> {
+    let failed = matches!(evt.status.as_str(), "failed" | "error");
+    if evt.event_type != "install" || !failed {
+        return None;
+    }
+    Some(if evt.message.is_empty() {
+        "The device stopped the install".into()
+    } else {
+        evt.message.clone()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event(event_type: &str, status: &str, message: &str) -> OperationEvent {
+        OperationEvent {
+            event_type: event_type.into(),
+            status: status.into(),
+            game_name: "Game".into(),
+            progress: 0.0,
+            message: message.into(),
+        }
+    }
+
+    #[test]
+    fn a_completed_install_with_a_message_is_not_a_failure() {
+        // What Agents up to v1.5.7 send after every successful install.
+        let evt = event("install", "complete", "Instalación completada");
+        assert_eq!(install_failure(&evt), None);
+        assert_eq!(install_failure(&event("install", "progress", "")), None);
+    }
+
+    #[test]
+    fn a_failed_install_keeps_its_reason() {
+        assert_eq!(
+            install_failure(&event("install", "failed", "Cancelled by user")).as_deref(),
+            Some("Cancelled by user")
+        );
+        assert!(install_failure(&event("install", "error", "")).is_some());
+    }
+
+    #[test]
+    fn deletes_never_touch_the_install() {
+        assert_eq!(install_failure(&event("delete", "error", "boom")), None);
+        assert_eq!(install_failure(&event("delete", "complete", "x")), None);
     }
 }

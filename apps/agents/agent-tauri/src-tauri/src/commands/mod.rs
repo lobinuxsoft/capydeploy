@@ -2,6 +2,7 @@ pub mod auth;
 pub mod connections;
 pub mod console_log;
 pub mod files;
+pub mod report;
 pub mod settings;
 pub mod status;
 pub mod steam;

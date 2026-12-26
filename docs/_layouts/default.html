@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 {% include head.html %}
-<body class="bg-slate-950 text-white min-h-screen">
+<body>
   {% include nav.html %}
 
-  <main class="pt-16">
+  <main id="main">
     {{ content }}
   </main>
 
   {% include footer.html %}
+  <script src="{{ '/assets/site.js' | relative_url }}"></script>
 
   <!-- Cloudflare Web Analytics -->
   <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "91d5eeb110bb4a62a768cc7336b20b06"}'></script>

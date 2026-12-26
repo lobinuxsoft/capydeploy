@@ -2,6 +2,7 @@
 	import { Button, Dialog, Input, Progress } from '$lib/components/ui';
 	import { gameSetups, uploadProgress } from '$lib/stores/games';
 	import { targetConnected } from '$lib/stores/connection';
+	import { askConfirm } from '$lib/stores/confirm';
 	import { toast } from '$lib/stores/toast';
 	import type { GameSetup, UploadProgress, ArtworkSelection } from '$lib/types';
 	import { truncatePath } from '$lib/utils';
@@ -43,6 +44,9 @@
 		loadSetups();
 
 		const unsubProgress = EventsOn('upload:progress', (data: UploadProgress) => {
+			// When the device stops an install, its reason arrives first and the
+			// cancelled deploy reports its own end after it: keep the first one.
+			if (data.done && $uploadProgress?.done) return;
 			uploadProgress.set(data);
 			if (data.done) {
 				uploading = null;
@@ -148,7 +152,12 @@
 	}
 
 	async function deleteSetup(id: string, name: string) {
-		if (!confirm(`Delete setup for '${name}'?`)) return;
+		const ok = await askConfirm({
+			title: 'Delete setup',
+			message: `Delete the setup for "${name}"? The game's files stay where they are.`,
+			action: 'Delete'
+		});
+		if (!ok) return;
 		try {
 			await RemoveGameSetup(id);
 			await loadSetups();

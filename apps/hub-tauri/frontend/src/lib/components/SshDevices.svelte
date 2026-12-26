@@ -275,12 +275,15 @@
 
 <Dialog bind:open={showTrust} title="Confirm host key" showMascot={false}>
 	<div class="space-y-3 text-sm">
-		<p class="flex items-start gap-2">
+		<div class="flex items-start gap-2">
 			<ShieldAlert class="w-4 h-4 mt-0.5 shrink-0" />
-			First connection to {trustDevice?.host}. Check that this fingerprint matches the device
-			(<span class="cd-mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</span> on it).
-		</p>
-		<div class="cd-mono text-xs break-all p-2 rounded bg-muted/50">{trustFingerprint}</div>
+			<p>First connection to {trustDevice?.host}. It presents this fingerprint:</p>
+		</div>
+		<div class="p-2 rounded bg-muted/50"><span class="cd-mono text-xs break-all">{trustFingerprint}</span></div>
+		<p>Trust it only if it matches the one this command prints on the device:</p>
+		<div class="p-2 rounded bg-muted/50">
+			<span class="cd-mono text-xs break-all">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</span>
+		</div>
 		<div class="flex justify-end gap-2">
 			<Button variant="outline" onclick={() => (showTrust = false)}>Cancel</Button>
 			<Button variant="gradient" onclick={trust}>Trust and connect</Button>
