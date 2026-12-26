@@ -3,6 +3,7 @@
 	import ArtworkSelector from '$lib/components/ArtworkSelector.svelte';
 	import { targetConnected } from '$lib/stores/connection';
 	import { toast } from '$lib/stores/toast';
+	import { askConfirm } from '$lib/stores/confirm';
 	import type { InstalledGame, ArtworkSelection, GameLogWrapperStatus } from '$lib/types';
 	import { Folder, RefreshCw, Trash2, Pencil, Loader2, ScrollText } from 'lucide-svelte';
 	import {
@@ -71,6 +72,17 @@
 			toast.warning('No connection', 'Connect to a device first');
 			return;
 		}
+
+		// Steam may keep the start dir between quotes.
+		const folder = game.path.replace(/^"+|"+$/g, '');
+		const ok = await askConfirm({
+			title: 'Delete game',
+			message: folder
+				? `Delete "${game.name}" from the device? This removes it from Steam and deletes the folder ${folder} with everything in it. This can't be undone.`
+				: `Delete "${game.name}" from the device? This removes it from Steam. This can't be undone.`,
+			action: 'Delete'
+		});
+		if (!ok) return;
 
 		deleting = game.name;
 		statusMessage = `Deleting ${game.name}...`;
