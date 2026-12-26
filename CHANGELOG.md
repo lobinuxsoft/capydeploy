@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.6.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.7...v1.6.0) (2026-12-26)
+
+
+### Features
+
+* add "Report a problem" to the Hub and the Agent ([f9cdff7](https://github.com/lobinuxsoft/capydeploy/commit/f9cdff7de9633ec34e51092c56cd63183a2d1316))
+* add "Report a problem" to the Hub and the Agent ([c3b3522](https://github.com/lobinuxsoft/capydeploy/commit/c3b3522e102a7892c6b36c1c4e7536ffc5dcc879))
+* ask before deleting, report a problem from the app, and fix install progress ([8ecd49a](https://github.com/lobinuxsoft/capydeploy/commit/8ecd49a403afaf96e6c7e8da139bd6586c0d0648))
+* ask before deleting, report a problem from the app, and fix install progress ([#309](https://github.com/lobinuxsoft/capydeploy/issues/309)) ([8ecd49a](https://github.com/lobinuxsoft/capydeploy/commit/8ecd49a403afaf96e6c7e8da139bd6586c0d0648))
+
+
+### Bug Fixes
+
+* false upload error, deletes that didn't ask, and stuck progress bars ([a70b0b0](https://github.com/lobinuxsoft/capydeploy/commit/a70b0b02e488d604265d7f4bfeaf5a7883d09a16))
+* keep the report dialog open after opening the browser ([3a49e95](https://github.com/lobinuxsoft/capydeploy/commit/3a49e95e58c54deff6b60a891873433bfeff4805))
+* stop false upload errors, ask before deleting and repair progress bars ([4aa3a6d](https://github.com/lobinuxsoft/capydeploy/commit/4aa3a6db7149b0569502d9d1db24325607790390))
+
+
+### Refactoring
+
+* **hub:** import ConfirmDialog directly ([19e6aa1](https://github.com/lobinuxsoft/capydeploy/commit/19e6aa1cdef2365c56893af3f6ad94683548b1cf))
+
+
+### Documentation
+
+* **site:** record the clips again with the fixed app ([67cac9b](https://github.com/lobinuxsoft/capydeploy/commit/67cac9bc9ab87ea5f5724eec3dbbbb7e52e9f21f))
+* **site:** redesign home and usage guide with recordings of the app ([4b490ab](https://github.com/lobinuxsoft/capydeploy/commit/4b490abb852d9fb44015020f36b761ed96d19a77))
+* **site:** redesign home and usage guide with recordings of the app ([24fd7cf](https://github.com/lobinuxsoft/capydeploy/commit/24fd7cff5a76fce89b63efde55a141cbf995f44b))
+
 ## [1.5.7](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.6...v1.5.7) (2026-12-24)
 
 
