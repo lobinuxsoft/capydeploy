@@ -1,0 +1,10 @@
+<figure class="shot">
+  <div class="frame">
+    <video data-clip loop muted playsinline controls preload="none" width="{{ include.w }}" height="{{ include.h }}"
+           poster="{{ '/assets/media/' | append: include.name | append: '.webp' | relative_url }}" aria-label="{{ include.alt }}">
+      <source src="{{ '/assets/media/' | append: include.name | append: '.webm' | relative_url }}" type="video/webm">
+      <source src="{{ '/assets/media/' | append: include.name | append: '.mp4' | relative_url }}" type="video/mp4">
+    </video>
+  </div>
+  <figcaption>{{ include.caption }}</figcaption>
+</figure>
