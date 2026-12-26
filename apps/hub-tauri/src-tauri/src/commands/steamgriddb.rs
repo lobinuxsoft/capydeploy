@@ -90,6 +90,12 @@ pub async fn get_artwork_preview(
     state: State<'_, HubState>,
     url: String,
 ) -> Result<String, String> {
+    // The user's own artwork is saved as a path on this computer. It needs no
+    // SteamGridDB key, and no download.
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Ok(super::files::read_local_image(&url).await?.data_uri());
+    }
+
     let client = get_client(&state).await?;
     let data = client
         .download_image(&url)

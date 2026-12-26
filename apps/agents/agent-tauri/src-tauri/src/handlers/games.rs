@@ -94,7 +94,7 @@ impl TauriAgentHandler {
         };
 
         // Notify Hub + local UI about delete start.
-        self.emit_operation(&sender, "delete", "start", &game_name, 0.0, "Eliminando...");
+        self.emit_operation(&sender, "delete", "start", &game_name, 0.0, "Removing...");
 
         // Ensure CEF debug file exists (Steam reads it at startup).
         let ctrl = capydeploy_steam::Controller::new();
@@ -109,7 +109,7 @@ impl TauriAgentHandler {
             "progress",
             &game_name,
             20.0,
-            "Eliminando shortcut...",
+            "Removing shortcut...",
         );
         let cef_timeout = std::time::Duration::from_secs(15);
         let cef_result = tokio::time::timeout(cef_timeout, async {
@@ -146,7 +146,7 @@ impl TauriAgentHandler {
             "progress",
             &game_name,
             50.0,
-            "Eliminando archivos...",
+            "Deleting files...",
         );
         if !game_dir.is_empty() {
             let expanded = expand_path(&game_dir);
@@ -162,7 +162,7 @@ impl TauriAgentHandler {
             "progress",
             &game_name,
             80.0,
-            "Eliminando artwork...",
+            "Deleting artwork...",
         );
         if let Err(e) = sm.delete_artwork(user_id, req.app_id) {
             tracing::warn!("failed to delete artwork: {e}");
@@ -176,14 +176,7 @@ impl TauriAgentHandler {
         );
 
         // Notify completion.
-        self.emit_operation(
-            &sender,
-            "delete",
-            "complete",
-            &game_name,
-            100.0,
-            "Eliminado",
-        );
+        self.emit_operation(&sender, "delete", "complete", &game_name, 100.0, "");
 
         // Refresh shortcuts list in the local agent UI.
         let _ = self.app_handle.emit("shortcuts:changed", &());

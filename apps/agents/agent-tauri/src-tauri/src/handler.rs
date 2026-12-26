@@ -189,24 +189,15 @@ impl TauriAgentHandler {
         progress: f64,
         message: &str,
     ) {
-        let evt = capydeploy_protocol::messages::OperationEvent {
-            event_type: event_type.into(),
-            status: status.into(),
-            game_name: game_name.into(),
+        emit_operation(
+            &self.app_handle,
+            sender,
+            event_type,
+            status,
+            game_name,
             progress,
-            message: message.into(),
-        };
-        // Send to Hub via WS
-        self.send_event(sender, MessageType::OperationEvent, &evt);
-        // Emit to local UI
-        let dto = OperationEventDto {
-            event_type: event_type.into(),
-            status: status.into(),
-            game_name: game_name.into(),
-            progress,
-            message: message.into(),
-        };
-        let _ = self.app_handle.emit("operation", &dto);
+            message,
+        );
     }
 
     pub(crate) fn send_event<T: serde::Serialize>(
@@ -215,9 +206,56 @@ impl TauriAgentHandler {
         msg_type: MessageType,
         payload: &T,
     ) {
-        let id = uuid::Uuid::new_v4().to_string();
-        if let Ok(msg) = Message::new(id, msg_type, Some(payload)) {
-            let _ = sender.send_msg(msg);
-        }
+        send_event(sender, msg_type, payload);
     }
+}
+
+fn send_event<T: serde::Serialize>(sender: &Sender, msg_type: MessageType, payload: &T) {
+    let id = uuid::Uuid::new_v4().to_string();
+    if let Ok(msg) = Message::new(id, msg_type, Some(payload)) {
+        let _ = sender.send_msg(msg);
+    }
+}
+
+/// Reports an install/delete step to the Hub and to this Agent's own window.
+///
+/// Hubs up to v1.5.7 show any `message` as an error once the operation ends,
+/// so leave it empty on "complete"; the overlay has its own text for it.
+pub(crate) fn emit_operation(
+    app: &AppHandle,
+    sender: &Sender,
+    event_type: &str,
+    status: &str,
+    game_name: &str,
+    progress: f64,
+    message: &str,
+) {
+    let evt = capydeploy_protocol::messages::OperationEvent {
+        event_type: event_type.into(),
+        status: status.into(),
+        game_name: game_name.into(),
+        progress,
+        message: message.into(),
+    };
+    send_event(sender, MessageType::OperationEvent, &evt);
+    emit_local_operation(app, event_type, status, game_name, progress, message);
+}
+
+/// Reports an install/delete step to this Agent's own window only.
+pub(crate) fn emit_local_operation(
+    app: &AppHandle,
+    event_type: &str,
+    status: &str,
+    game_name: &str,
+    progress: f64,
+    message: &str,
+) {
+    let dto = OperationEventDto {
+        event_type: event_type.into(),
+        status: status.into(),
+        game_name: game_name.into(),
+        progress,
+        message: message.into(),
+    };
+    let _ = app.emit("operation", &dto);
 }
