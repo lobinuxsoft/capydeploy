@@ -49,6 +49,28 @@ pub struct VersionInfoDto {
     pub build_date: String,
 }
 
+/// Prefilled GitHub issue shown by "Report a problem".
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IssueReportDto {
+    /// What the form's "Environment" field will say.
+    pub environment: String,
+    /// Bug form with that text filled in; opened in the browser.
+    pub url: String,
+    /// How to report a vulnerability in private.
+    pub security_url: String,
+}
+
+impl From<capydeploy_issue_report::Report> for IssueReportDto {
+    fn from(report: capydeploy_issue_report::Report) -> Self {
+        Self {
+            environment: report.environment,
+            url: report.url,
+            security_url: capydeploy_issue_report::SECURITY_URL.into(),
+        }
+    }
+}
+
 /// Steam user info for the frontend.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SteamUserDto {

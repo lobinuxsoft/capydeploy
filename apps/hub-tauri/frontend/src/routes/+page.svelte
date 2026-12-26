@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Tabs } from '$lib/components/ui';
-	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner, CheckForUpdates } from '$lib/components';
+	import { Button, Tabs } from '$lib/components/ui';
+	import { ConnectionStatus, DeviceList, GameSetupList, InstalledGames, Settings, SshDevices, UpdateBanner, CheckForUpdates, ReportProblemDialog } from '$lib/components';
 	import { connectionStatus, sshDevice, targetConnected } from '$lib/stores/connection';
 	import { telemetry } from '$lib/stores/telemetry';
 	import { consolelog } from '$lib/stores/consolelog';
@@ -10,7 +10,9 @@
 	import { openPopout, closeAllPopouts, POPOUT_LABELS } from '$lib/popout';
 	import { emitTo } from '@tauri-apps/api/event';
 	import { get } from 'svelte/store';
-	import { Cpu, Terminal, FolderOpen } from 'lucide-svelte';
+	import { Bug, Cpu, Terminal, FolderOpen } from 'lucide-svelte';
+
+	let reportOpen = $state(false);
 
 	// Tabs are dynamic based on connection status.
 	// "Upload Game" and "Installed Games" only appear when an agent is connected.
@@ -94,6 +96,8 @@
 	});
 </script>
 
+<ReportProblemDialog bind:open={reportOpen} />
+
 <div class="min-h-screen text-foreground">
 	<!-- Header with mascot and connection status (Decky style) -->
 	<div class="m-4 mb-0">
@@ -106,6 +110,15 @@
 				<p class="cd-subtitle">Manage and deploy games to your devices</p>
 			</div>
 			<CheckForUpdates compact />
+			<Button
+				variant="outline"
+				size="sm"
+				title="Report a problem"
+				onclick={() => (reportOpen = true)}
+			>
+				<Bug class="h-3.5 w-3.5 lg:mr-1.5" />
+				<span class="hidden lg:inline">Report a problem</span>
+			</Button>
 			<ConnectionStatus />
 		</div>
 	</div>

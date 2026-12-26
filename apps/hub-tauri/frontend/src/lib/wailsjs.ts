@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { UpdateStatus } from '$lib/types';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
-	DiscoveredAgent, ConnectionStatus, VersionInfo, HubInfo,
+	DiscoveredAgent, ConnectionStatus, VersionInfo, IssueReport, HubInfo,
 	GameSetup, InstalledGame, SearchResult, ImageData, ArtworkFileResult,
 	FsListResponse, SshDevice, SshConnectResult, SshStatus, SshSteamState
 } from '$lib/types';
@@ -123,6 +123,7 @@ export const UpdateGameArtwork = (
 // ---------------------------------------------------------------------------
 
 export const GetVersion = () => invoke<VersionInfo>('get_version');
+export const GetIssueReport = () => invoke<IssueReport>('get_issue_report');
 export const GetHubInfo = () => invoke<HubInfo>('get_hub_info');
 export const SetHubName = (name: string) => invoke<void>('set_hub_name', { name });
 

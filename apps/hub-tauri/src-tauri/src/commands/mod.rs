@@ -4,6 +4,7 @@ pub mod deploy;
 pub mod files;
 pub mod filesystem;
 pub mod games;
+pub mod report;
 pub mod settings;
 pub mod ssh;
 pub mod steamgriddb;
