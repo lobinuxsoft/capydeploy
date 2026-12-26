@@ -1,246 +1,143 @@
 ---
 layout: default
 title: Home
+bare: true
+full_title: CapyDeploy, send games from your PC to your handheld
+description: CapyDeploy sends games from your PC to a Steam Deck, ROG Ally, Legion Go or any Linux or Windows handheld, and adds them to Steam. Free and open source.
 ---
-<!-- Hero -->
-<section class="hero-gradient pt-32 pb-20 px-4 relative overflow-hidden">
-  <div class="max-w-4xl mx-auto text-center relative z-10">
-    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-capy-500/10 border border-capy-500/20 text-capy-400 text-sm mb-8">
-      <span class="relative flex h-2 w-2">
-        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-capy-400 opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-2 w-2 bg-capy-500"></span>
-      </span>
-      WebSocket-powered real-time transfers
-    </div>
+<div class="page home">
 
-    <!-- Animated Logo Mascot -->
-    <div class="relative w-48 h-48 md:w-64 md:h-64 mx-auto mb-8">
-      <div class="absolute inset-0 rounded-full overflow-hidden ring-4 ring-capy-500/30 shadow-2xl shadow-capy-500/20">
-        <video autoplay loop muted playsinline class="w-full h-full object-cover">
-          <source src="{{ '/hero-bg.webm' | relative_url }}" type="video/webm">
-        </video>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Send games from your PC to your handheld</h1>
+      <p class="lead">CapyDeploy copies the game over your network, adds it to Steam with its artwork, and does it all with the chill energy of a capybara.</p>
+      <div class="actions">
+        <a class="btn btn-main" href="#download">Download</a>
+        <a class="btn btn-ghost" href="{{ '/usage' | relative_url }}">How to use it</a>
       </div>
-      <div class="absolute -inset-2 rounded-full bg-gradient-to-r from-capy-500/20 to-water-500/20 blur-xl -z-10"></div>
+      <p class="by">For Linux and Windows. Free and open source, made by <a href="https://github.com/lobinuxsoft">lobinuxsoft</a>.</p>
     </div>
+    <video class="capy" data-clip loop muted playsinline preload="none" width="400" height="592"
+           poster="{{ '/assets/media/mascot.webp' | relative_url }}" aria-label="The CapyDeploy mascot: a capybara with an orange on its head, riding a crocodile through the water">
+      <source src="{{ '/assets/media/mascot.mp4' | relative_url }}" type="video/mp4">
+    </video>
+  </div>
+  <svg class="waves" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#5fb3c4" d="M0 70C160 20 330 20 520 62s360 52 560 8 260-44 360-30v260H0Z"/>
+    <path fill="#22708c" d="M0 118c180 34 330 40 520 6s330-62 520-26 280 40 400 8v194H0Z"/>
+    <path fill="#0b1526" d="M0 176c140-34 300-42 480-12s350 44 540 10 300-36 420-8v134H0Z"/>
+  </svg>
+</section>
 
-    <h1 class="text-5xl md:text-7xl font-bold mb-6">
-      <span class="gradient-text">CapyDeploy</span>
-    </h1>
-    <p class="text-xl md:text-2xl text-slate-400 mb-4 max-w-2xl mx-auto">
-      Deploy games to your handheld devices with the <span class="text-capy-400">chill energy</span> of a capybara.
-    </p>
-    <p class="text-sm text-slate-500 mb-8 max-w-xl mx-auto">
-      Perfect for game development testing, DRM-free game collections (GOG, itch.io), and retro gaming.
-    </p>
-    <div class="flex flex-col sm:flex-row gap-4 justify-center">
-      <a href="{{ '/install' | relative_url }}" class="px-8 py-4 rounded-xl bg-gradient-to-r from-capy-500 to-capy-600 text-white font-semibold hover:from-capy-600 hover:to-capy-700 transition shadow-lg shadow-capy-500/25">
-        Download
-      </a>
-      <a href="{{ '/usage' | relative_url }}" class="px-8 py-4 rounded-xl bg-slate-800 text-slate-200 font-semibold hover:bg-slate-700 transition border border-slate-700">
-        Usage Guide
-      </a>
-      <a href="{{ '/architecture' | relative_url }}" class="px-8 py-4 rounded-xl bg-slate-800/50 text-slate-400 font-semibold hover:bg-slate-700 transition border border-slate-700/50">
-        How it Works
-      </a>
+<section class="demo">
+  <div class="wrap">
+    {% include clip.html name="connect" w="1560" h="620"
+       alt="The Hub on the left finds a handheld on the network. Connecting shows a six-digit code on the Agent, on the right; typing it in the Hub pairs both."
+       caption="The Hub, on your PC, finds the Agent running on the handheld. Type the six-digit code once and they stay paired." %}
+  </div>
+</section>
+
+<section class="feature tide">
+  <div class="wrap">
+    <div class="copy">
+      <h2>Fill it in once, then press upload</h2>
+      <p>A game setup is a name, a folder and the file that starts the game. The Hub remembers it, so sending the next build takes one click.</p>
+      <p>The Agent receives the files, checks them, and asks Steam on the handheld to add the shortcut and artwork.</p>
     </div>
+    {% include clip.html name="deploy" w="912" h="680"
+       alt="Creating a setup for a sample game called Lantern Marsh and uploading it: the progress bar fills up and a notice says the upload is complete"
+       caption="Lantern Marsh is a made-up game used for these recordings." %}
+  </div>
+</section>
 
-    <!-- Terminal Preview -->
-    <div class="mt-16 max-w-2xl mx-auto">
-      <div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-2xl">
-        <div class="flex items-center gap-2 px-4 py-3 bg-slate-800/50 border-b border-slate-700">
-          <div class="w-3 h-3 rounded-full bg-red-500"></div>
-          <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
-          <div class="w-3 h-3 rounded-full bg-green-500"></div>
-          <span class="ml-2 text-xs text-slate-500">terminal</span>
-        </div>
-        <div class="p-4 font-mono text-sm">
-          <div class="text-slate-500"># On your PC</div>
-          <div class="text-green-400">$ ./capydeploy-hub</div>
-          <div class="text-slate-400 mt-2">Discovered: Steam Deck (192.168.1.42)</div>
-          <div class="text-slate-400">WebSocket connected: ws://192.168.1.42:52341/ws</div>
-          <div class="text-slate-500 mt-3"># On your handheld</div>
-          <div class="text-green-400">$ ./capydeploy-agent</div>
-          <div class="text-slate-400 mt-2">mDNS: Broadcasting _capydeploy._tcp</div>
-          <div class="text-capy-400">Pairing code: <span class="font-bold">482619</span></div>
-        </div>
-      </div>
+<section class="feature flip">
+  <div class="wrap">
+    {% include clip.html name="files" w="1120" h="460"
+       alt="Browsing the handheld's Games folder from the PC, creating a folder called mods and uploading a file into it"
+       caption="The file browser opens in its own window." %}
+    <div class="copy">
+      <h2>Reach its files from your desk</h2>
+      <p>Browse the handheld from the Hub to bring back a save, drop in a mod or clean up a folder. Upload, download, rename and delete, with whole folders at a time.</p>
     </div>
   </div>
 </section>
 
-<!-- Features -->
-<section id="features" class="py-20 px-4">
-  <div class="max-w-6xl mx-auto">
-    <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">Why CapyDeploy?</h2>
-    <p class="text-slate-400 text-center mb-12 max-w-2xl mx-auto">Everything you need to deploy games without the hassle.</p>
-
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <!-- Feature cards -->
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-capy-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-capy-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">Auto-Discovery</h3>
-        <p class="text-slate-400 text-sm">Agents broadcast via mDNS. Hub finds them instantly. No IP addresses needed.</p>
-      </div>
-
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-water-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-water-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">WebSocket Protocol</h3>
-        <p class="text-slate-400 text-sm">Persistent bidirectional connection. Real-time progress and control signaling.</p>
-      </div>
-
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">Secure Pairing</h3>
-        <p class="text-slate-400 text-sm">6-digit code on first connect. Token stored locally for future sessions.</p>
-      </div>
-
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">Binary Uploads</h3>
-        <p class="text-slate-400 text-sm">Dedicated TCP data channel with MD5 checksum verification. Bidirectional cancel support.</p>
-      </div>
-
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">Steam Integration</h3>
-        <p class="text-slate-400 text-sm">Creates shortcuts automatically. Downloads artwork from SteamGridDB.</p>
-      </div>
-
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">DRM-Free Friendly</h3>
-        <p class="text-slate-400 text-sm">Perfect for GOG, itch.io, Humble Bundle. Your games, your devices.</p>
-      </div>
-      <div class="card-hover bg-slate-900/50 border border-slate-800 rounded-2xl p-6 transition-all duration-300">
-        <div class="w-12 h-12 rounded-xl bg-capy-500/10 flex items-center justify-center mb-4">
-          <svg class="w-6 h-6 text-capy-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
-          </svg>
-        </div>
-        <h3 class="text-lg font-semibold mb-2">Remote File Browser</h3>
-        <p class="text-slate-400 text-sm">Browse, upload, and download files from agent devices. TCP transfers with MD5 checksums.</p>
-      </div>
+<section class="feature tide">
+  <div class="wrap">
+    <div class="copy">
+      <h2>Three ways in</h2>
+      <p><strong>Agent.</strong> A small app for the handheld's desktop, on Linux or Windows. The Hub finds it by itself.</p>
+      <p><strong>Decky plugin.</strong> The same job from the Quick Access Menu, without leaving gaming mode.</p>
+      <p><strong>SSH.</strong> Nothing to install on a Linux handheld: give the Hub its address and your key, and it works over SSH.</p>
+      <p><a href="{{ '/usage#ssh' | relative_url }}">Set up each one</a></p>
     </div>
+    <figure class="shot">
+      <div class="frame"><img src="{{ '/assets/media/ssh.webp' | relative_url }}" width="560" height="570" loading="lazy" alt="The SSH device form in the Hub, with name, host, port, user, private key and install path"></div>
+      <figcaption>Key authentication only. The Hub stores where your key is, never the key.</figcaption>
+    </figure>
   </div>
 </section>
 
-<!-- What Is / What Is NOT -->
-<section class="py-20 px-4 bg-slate-900/30">
-  <div class="max-w-6xl mx-auto">
-    <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">What is CapyDeploy?</h2>
-    <p class="text-slate-400 text-center mb-12 max-w-2xl mx-auto">A tool built for legitimate game deployment. Nothing more, nothing less.</p>
-
-    <div class="grid md:grid-cols-2 gap-6">
-      <!-- IS -->
-      <div class="bg-slate-900/50 border border-green-500/20 rounded-2xl p-6">
-        <h3 class="text-lg font-semibold text-green-400 mb-4 flex items-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-          What it IS
-        </h3>
-        <ul class="space-y-3 text-sm text-slate-400">
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-green-500 mt-1.5 flex-shrink-0"></span>A game deployment tool for developers testing builds on handhelds</li>
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-green-500 mt-1.5 flex-shrink-0"></span>A DRM-free game manager for games you legally own</li>
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-green-500 mt-1.5 flex-shrink-0"></span>A retro gaming organizer for legally obtained content</li>
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-green-500 mt-1.5 flex-shrink-0"></span>A platform-agnostic alternative to Valve's SteamOS Devkit Client</li>
-        </ul>
-      </div>
-      <!-- IS NOT -->
-      <div class="bg-slate-900/50 border border-red-500/20 rounded-2xl p-6">
-        <h3 class="text-lg font-semibold text-red-400 mb-4 flex items-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-          What it is NOT
-        </h3>
-        <ul class="space-y-3 text-sm text-slate-400">
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 flex-shrink-0"></span>NOT a piracy tool — does not download, crack, or distribute games</li>
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 flex-shrink-0"></span>NOT a DRM bypass — does not circumvent copy protection</li>
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 flex-shrink-0"></span>NOT a game distribution platform — local network transfers only</li>
-          <li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-red-500 mt-1.5 flex-shrink-0"></span>NOT a game store or launcher — manages deployment, not purchasing</li>
-        </ul>
-      </div>
-    </div>
-    <div class="text-center mt-6">
-      <a href="{{ '/about' | relative_url }}" class="text-sm text-slate-500 hover:text-slate-300 transition">Learn more on the About page &rarr;</a>
-    </div>
+<section class="band more">
+  <div class="wrap">
+    <h2>Once it is connected</h2>
+    <ul>
+      <li><h3>Installed games</h3><p>See what the handheld has, change a game's artwork or delete it, shortcut included.</p></li>
+      <li><h3>Artwork</h3><p>Search SteamGridDB for covers, heroes, logos and icons, or use your own files.</p></li>
+      <li><h3>Telemetry</h3><p>CPU, GPU, memory, battery and fan readings from the handheld while your game runs.</p></li>
+      <li><h3>Console</h3><p>Steam's console log, live and filtered by level, in its own window.</p></li>
+      <li><h3>Game logs</h3><p>Capture what a game prints on its next launch and read it on your PC. Linux handhelds only.</p></li>
+      <li><h3>Updates</h3><p>The Hub and the Agent tell you when a new version is out, check the download and install it.</p></li>
+    </ul>
   </div>
 </section>
 
-<!-- Legal Disclaimer -->
-<section class="py-12 px-4">
-  <div class="max-w-4xl mx-auto">
-    <div class="bg-yellow-500/5 border-2 border-yellow-500/30 rounded-2xl p-6">
-      <div class="flex items-start gap-4">
-        <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-yellow-500/20 flex items-center justify-center">
-          <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-          </svg>
-        </div>
-        <div>
-          <h3 class="text-lg font-semibold text-yellow-400/80 mb-2">Legal Disclaimer</h3>
-          <p class="text-sm text-slate-400">
-            CapyDeploy was created as an early development testing tool. While capable of installing DRM-free games on handheld devices, it was not conceived or intended for piracy. The author assumes no responsibility for any misuse of this software by end users. Users are responsible for complying with all applicable laws in their jurisdiction.
-            <a href="{{ '/about#legal-disclaimer' | relative_url }}" class="text-yellow-500/60 hover:text-yellow-500/80 underline ml-1">Full disclaimer</a>
-          </p>
-        </div>
-      </div>
+<section class="band get" id="download">
+  <div class="wrap">
+    <div>
+      <h2>Download</h2>
+      <p>The Hub goes on your PC. On the handheld, choose the Agent or the Decky plugin.</p>
+      <p><a href="{{ '/install' | relative_url }}">Step by step for each system</a></p>
     </div>
-  </div>
-</section>
-
-<!-- Origin Story -->
-<section class="py-20 px-4 bg-slate-900/30">
-  <div class="max-w-4xl mx-auto">
-    <div class="flex flex-col md:flex-row gap-8 items-center">
-      <div class="flex-shrink-0">
-        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-capy-500/20 to-water-500/20 flex items-center justify-center border border-capy-500/20">
-          <svg class="w-10 h-10 text-capy-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
-          </svg>
-        </div>
+    <dl>
+      <div>
+        <dt>Linux <span data-version="main"></span></dt>
+        <dd><a href="https://github.com/lobinuxsoft/capydeploy/releases/latest/download/CapyDeploy_Hub.AppImage">Hub AppImage</a> and <a href="https://github.com/lobinuxsoft/capydeploy/releases/latest/download/CapyDeploy_Agent.AppImage">Agent AppImage</a>
+          <span>Or both in one <a href="https://github.com/lobinuxsoft/capydeploy/releases/latest/download/capydeploy-linux-amd64.tar.gz">tar.gz</a>.</span></dd>
       </div>
       <div>
-        <h2 class="text-2xl md:text-3xl font-bold mb-4">Why CapyDeploy Exists</h2>
-        <p class="text-slate-400 mb-4">
-          CapyDeploy was born from a real limitation encountered during game development. While working with the
-          <span class="text-slate-200 font-medium">Steam Deck</span> and Valve's official
-          <span class="text-slate-200 font-medium">SteamOS Devkit Client</span>, a significant constraint became apparent:
-          the tool is exclusively designed for SteamOS devices.
-        </p>
-        <p class="text-slate-400 mb-4">
-          As the handheld gaming market expanded with devices like the <span class="text-slate-200">ROG Ally</span>,
-          <span class="text-slate-200">Lenovo Legion Go</span>, and Linux-based systems running
-          <span class="text-slate-200">Bazzite</span> or <span class="text-slate-200">ChimeraOS</span>,
-          the need for a <span class="text-capy-400 font-medium">universal, platform-agnostic deployment solution</span> became clear.
-        </p>
-        <p class="text-slate-400">
-          CapyDeploy fills this gap — providing game developers and enthusiasts with a streamlined way to deploy builds
-          to <span class="text-slate-200 font-medium">any handheld device</span>, regardless of operating system,
-          while maintaining the simplicity and reliability expected from professional development tools.
-        </p>
+        <dt>Windows <span data-version="main"></span></dt>
+        <dd><a href="https://github.com/lobinuxsoft/capydeploy/releases/latest/download/capydeploy-windows-amd64.zip">Hub and Agent ZIP</a>
+          <span>Not signed yet, so SmartScreen may ask you to confirm.</span></dd>
       </div>
+      <div>
+        <dt>Decky plugin <span data-version="decky"></span></dt>
+        <dd><a href="https://github.com/lobinuxsoft/decky-capydeploy/releases/latest/download/CapyDeploy.zip">Plugin ZIP</a>
+          <span>Needs <a href="https://github.com/SteamDeckHomebrew/decky-loader">Decky Loader</a> on the handheld.</span></dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap pair">
+    <div>
+      <h2>Why it exists</h2>
+      <p class="soft">CapyDeploy was born from a real limitation. Valve's official SteamOS Devkit Client only works with SteamOS devices, and handhelds like the ROG Ally, the Legion Go and those running Bazzite or ChimeraOS were left out.</p>
+      <p class="soft">It gives game developers and enthusiasts one way to put a build on any handheld, whatever system it runs.</p>
+      <p><a href="{{ '/about' | relative_url }}">More about the project</a></p>
+    </div>
+    <div>
+      <h2>What it is not</h2>
+      <ul class="soft">
+        <li>Not a piracy tool. It does not download, crack or distribute games.</li>
+        <li>Not a way around DRM or any other copy protection.</li>
+        <li>Not a distribution platform. Files move between your own devices, on your network.</li>
+        <li>Not a store or a launcher. Steam still runs your games.</li>
+      </ul>
     </div>
   </div>
 </section>
+
+</div>

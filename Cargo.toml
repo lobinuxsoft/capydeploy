@@ -18,6 +18,7 @@ members = [
     "crates/updater",
     "crates/hub-ssh",
     "crates/desktop-entry",
+    "crates/issue-report",
     "apps/agents/agent-tauri/src-tauri",
     "apps/hub-tauri/src-tauri",
     "tests/wire_compat",
@@ -64,6 +65,7 @@ capydeploy-data-channel = { path = "crates/data-channel" }
 capydeploy-updater = { path = "crates/updater" }
 capydeploy-hub-ssh = { path = "crates/hub-ssh" }
 capydeploy-desktop-entry = { path = "crates/desktop-entry" }
+capydeploy-issue-report = { path = "crates/issue-report" }
 sha2 = "0.10"
 hex = "0.4"
 tokio-tungstenite = "0.26"

@@ -6,7 +6,7 @@ title: Installation
 <section class="py-20 px-4 pt-32">
   <div class="max-w-4xl mx-auto">
     <h2 class="text-3xl md:text-4xl font-bold text-center mb-4">Getting Started</h2>
-    <p class="text-slate-400 text-center mb-12">CapyDeploy has two parts: the <strong class="text-slate-200">Hub</strong> (on your PC) and an <strong class="text-slate-200">Agent</strong> (on your handheld). Both must be on the same Wi-Fi network.</p>
+    <p class="text-slate-400 text-center mb-12">CapyDeploy has two parts: the <strong class="text-slate-200">Hub</strong> (on your PC) and an <strong class="text-slate-200">Agent</strong> (on your handheld). Both must be on the same network.</p>
 
     <!-- What goes where -->
     <div class="grid md:grid-cols-2 gap-6 mb-16">
@@ -30,7 +30,7 @@ title: Installation
           </div>
           <h3 class="font-semibold text-water-400">Your Handheld</h3>
         </div>
-        <p class="text-slate-400 text-sm">Install the <strong class="text-slate-200">Agent</strong> (desktop mode) or the <strong class="text-slate-200">Decky Plugin</strong> (gaming mode, Steam Deck only). This receives and installs games.</p>
+        <p class="text-slate-400 text-sm">Install the <strong class="text-slate-200">Agent</strong> (desktop mode) or the <strong class="text-slate-200">Decky Plugin</strong> (gaming mode, with Decky Loader). This receives and installs games. On Linux you can also skip both and <a href="{{ '/usage#ssh' | relative_url }}" class="text-water-400 hover:text-water-300 transition">connect over SSH</a>.</p>
       </div>
     </div>
 
@@ -167,12 +167,12 @@ title: Installation
     </div>
 
     <!-- Troubleshooting -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-16">
+    <div id="troubleshooting" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-16">
       <h3 class="text-lg font-semibold mb-4">Troubleshooting</h3>
       <div class="space-y-4 text-sm">
         <div>
           <h4 class="text-slate-200 font-medium mb-1">The Hub doesn't find my device</h4>
-          <p class="text-slate-400">Both devices must be on the <strong class="text-slate-300">same Wi-Fi network</strong>. Some routers block mDNS between devices &mdash; try disabling "AP Isolation" or "Client Isolation" in your router settings. VPNs and guest networks may also prevent discovery.</p>
+          <p class="text-slate-400">Both devices must be on the <strong class="text-slate-300">same network</strong>. Some routers block mDNS between devices &mdash; try disabling "AP Isolation" or "Client Isolation" in your router settings. VPNs and guest networks may also prevent discovery.</p>
         </div>
         <div>
           <h4 class="text-slate-200 font-medium mb-1">Windows shows a SmartScreen warning</h4>

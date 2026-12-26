@@ -4,7 +4,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { UpdateStatus } from '$lib/types';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { AgentStatus, VersionInfo, SteamUserInfo, ShortcutInfo } from '$lib/types';
+import type { AgentStatus, VersionInfo, IssueReport, SteamUserInfo, ShortcutInfo } from '$lib/types';
 
 // ---------------------------------------------------------------------------
 // Runtime events (Wails-compatible wrapper)
@@ -38,6 +38,7 @@ interface AuthorizedHubDto {
 // ---------------------------------------------------------------------------
 
 export const GetVersion = () => invoke<VersionInfo>('get_version');
+export const GetIssueReport = () => invoke<IssueReport>('get_issue_report');
 export const GetStatus = () => invoke<AgentStatus>('get_status');
 
 // ---------------------------------------------------------------------------

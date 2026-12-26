@@ -4,6 +4,15 @@ export interface VersionInfo {
 	buildDate: string;
 }
 
+export interface IssueReport {
+	/** What the form's "Environment" field will say. */
+	environment: string;
+	/** Bug form with that text filled in; opened in the browser. */
+	url: string;
+	/** How to report a vulnerability in private. */
+	securityUrl: string;
+}
+
 export interface HubInfo {
 	id: string;
 	name: string;
