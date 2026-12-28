@@ -78,7 +78,7 @@
 		const ok = await askConfirm({
 			title: 'Delete game',
 			message: folder
-				? `Delete "${game.name}" from the device? This removes it from Steam and deletes the folder ${folder} with everything in it. This can't be undone.`
+				? `Delete "${game.name}" from the device? This removes it from Steam and deletes the folder "${folder}" with everything in it. This can't be undone.`
 				: `Delete "${game.name}" from the device? This removes it from Steam. This can't be undone.`,
 			action: 'Delete'
 		});
