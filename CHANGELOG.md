@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.1](https://github.com/lobinuxsoft/capydeploy/compare/v1.6.0...v1.6.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** la barra de descarga del actualizador avanza en Hub y Agent ([d3176b6](https://github.com/lobinuxsoft/capydeploy/commit/d3176b60b4d338e33aa3837808259a3184a122d9))
+* **frontend:** la barra de descarga del actualizador avanza en Hub y Agent ([a71999e](https://github.com/lobinuxsoft/capydeploy/commit/a71999ed38d45c4a9d7f0dff4df169be90e9ad43)), refs [#312](https://github.com/lobinuxsoft/capydeploy/issues/312)
+* **hub:** ask before deleting an installed game ([8b7a36b](https://github.com/lobinuxsoft/capydeploy/commit/8b7a36b2b42068368d26183032da28b203eb8e14))
+* **hub:** ask before deleting an installed game ([34d5ba5](https://github.com/lobinuxsoft/capydeploy/commit/34d5ba52ffd09ae65304e2b2f2a8e741813e9028))
+* updater download bar and confirmation before removing a game ([ae07a34](https://github.com/lobinuxsoft/capydeploy/commit/ae07a346b1c391646c7fd1b4787889e07c5055e0))
+
 ## [1.6.0](https://github.com/lobinuxsoft/capydeploy/compare/v1.5.7...v1.6.0) (2026-12-26)
 
 
